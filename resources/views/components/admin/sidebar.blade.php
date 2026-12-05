@@ -3,11 +3,8 @@
     <div class="content-header">
         <!-- Logo -->
         <a class="fw-bold text-dual d-flex align-items-center" href="/">
-            <img src="{{ asset('assets/media/favicons/logo_harkatnegeri.png') }}" alt="Logo" class="me-2"
-                style="width: 28px; height: 28px; object-fit: contain;">
-            <span class="tracking-wider smini-hide fs-5">
-                <span class="text-white">Tracer</span><span style="color: #4facfe;">Study</span>
-            </span>
+            <img src="{{ asset('lg-tracer.png') }}" alt="Tracer Study TI UHN" class="me-2"
+                style="width: 142px; max-width: 100%; height: 36px; object-fit: contain; object-position: left center;">
         </a>
         <!-- END Logo -->
 
@@ -117,10 +114,17 @@
                     </a>
                     <ul class="nav-main-submenu">
                         <li class="nav-main-item">
-                            <a class="nav-main-link {{ request()->is('admin/prediksi*') ? 'active' : '' }}"
+                            <a class="nav-main-link {{ request()->is('admin/prediksi/data') || request()->is('admin/prediksi') ? 'active' : '' }}"
                                 href="{{ route('admin.prediksi.data') }}">
                                 <i class="nav-main-link-icon fa fa-database"></i>
-                                <span class="nav-main-link-name">Data Prediksi</span>
+                                <span class="nav-main-link-name">Data Prediksi Karier</span>
+                            </a>
+                        </li>
+                        <li class="nav-main-item">
+                            <a class="nav-main-link {{ request()->routeIs('admin.prediksi.academic-risk.*') ? 'active' : '' }}"
+                                href="{{ route('admin.prediksi.academic-risk.index') }}">
+                                <i class="nav-main-link-icon fa fa-exclamation-triangle text-danger"></i>
+                                <span class="nav-main-link-name">Peringatan Dini Akademik</span>
                             </a>
                         </li>
                         <li class="nav-main-item">

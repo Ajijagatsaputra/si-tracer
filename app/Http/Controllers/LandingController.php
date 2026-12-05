@@ -23,8 +23,8 @@ class LandingController extends Controller
         $workingCount = $employed + $entrepreneur;
         $workingPercentage = $totalTracer > 0 ? round(($workingCount / $totalTracer) * 100, 1) : 0;
 
-        // Fetch latest 6 approved job vacancies
-        $recentJobs = JobVacancy::where('status', 'approved')->latest()->take(6)->get();
+        // Fetch all approved job vacancies
+        $recentJobs = JobVacancy::where('status', 'approved')->latest()->get();
 
         // Get applied job IDs for logged-in alumni
         $appliedJobIds = [];

@@ -273,11 +273,8 @@
                 <!-- Logo -->
                 <a class="fw-bold text-dual d-flex align-items-center text-decoration-none"
                     href="{{ route('dashboard') }}">
-                    <img src="{{ asset('assets/media/favicons/logo_harkatnegeri.png') }}" alt="Logo" class="me-2"
-                        style="width: 28px; height: 28px; object-fit: contain;">
-                    <span class="tracking-wider smini-hide fs-5">
-                        <span class="text-white">Tracer</span><span style="color: #4facfe;">Study</span>
-                    </span>
+                    <img src="{{ asset('lg-tracer.png') }}" alt="Tracer Study TI UHN" class="me-2"
+                        style="width: 142px; max-width: 100%; height: 36px; object-fit: contain; object-position: left center;">
                 </a>
                 <!-- END Logo -->
 

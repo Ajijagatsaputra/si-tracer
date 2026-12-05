@@ -320,17 +320,34 @@
 
         /* Job Posting Card */
         .job-card {
+            position: relative;
+            overflow: hidden;
             background: var(--card-bg);
             border: 1px solid var(--card-border);
-            border-radius: 20px;
-            transition: all 0.3s ease;
+            border-radius: 22px;
+            box-shadow: 0 8px 24px rgba(26, 39, 61, .045);
+            transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
         }
 
-        .job-card:hover {
-            transform: translateY(-5px);
-            box-shadow: var(--card-shadow);
-            border-color: rgba(90, 18, 27, 0.25);
-        }
+        .job-card::before { position: absolute; inset: 0 auto 0 0; width: 4px; content: ''; background: linear-gradient(180deg, #a12636, #e8a44b); opacity: .8; }
+        .job-card:hover { transform: translateY(-5px); box-shadow: 0 18px 38px rgba(26, 39, 61, .12); border-color: rgba(90, 18, 27, .2); }
+        .job-card .job-category { display: inline-flex; max-width: 70%; padding: .4rem .65rem; border: 1px solid rgba(139,26,40,.12); border-radius: 999px; background: #fff5f2; color: #812032; font-size: .7rem; font-weight: 750; line-height: 1.25; }
+        .job-card .job-date { color: #8993a3; font-size: .75rem; white-space: nowrap; }
+        .job-card .job-title { margin: .25rem 0 .35rem; font-size: 1.18rem; line-height: 1.35; }
+        .job-card .job-company { color: #63728a; font-weight: 600; }
+        .job-card .job-meta { min-height: 48px; color: #68778d; }
+        .job-card .btn-detail-landing { border-color: #d5dce6; color: #56657a; }
+        .job-card .btn-detail-landing:hover { border-color: #a12636; color: #812032; background: #fff7f5; }
+        .job-card .btn-apply-landing, .job-card .job-login-apply { border: 0; background: linear-gradient(135deg, #a12636, #731b2b); color: #fff !important; box-shadow: 0 5px 13px rgba(115,27,43,.2); }
+        .job-card .btn-apply-landing:hover, .job-card .job-login-apply:hover { background: linear-gradient(135deg, #861d2c, #5d1421); color: #fff !important; box-shadow: 0 8px 18px rgba(115,27,43,.28); }
+        .job-card .btn-apply-landing:focus-visible, .job-card .job-login-apply:focus-visible, .load-more-jobs:focus-visible { outline: 3px solid rgba(161,38,54,.3); outline-offset: 2px; }
+        .job-card-enter { animation: jobCardIn .38s ease both; }
+        @keyframes jobCardIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        .load-more-jobs { min-height: 48px; padding: .7rem 1.5rem; border: 1px solid #8b1a28; border-radius: 999px; background: #fff; color: #761b2a; font-weight: 750; box-shadow: 0 6px 16px rgba(88,22,33,.08); transition: all .2s ease; }
+        .load-more-jobs:hover { transform: translateY(-2px); background: #761b2a; color: #fff; box-shadow: 0 10px 22px rgba(88,22,33,.18); }
+        .load-more-wrap { padding-top: 2rem; text-align: center; }
+        .load-more-count { margin-top: .65rem; color: #8792a3; font-size: .8rem; }
+        @media (prefers-reduced-motion: reduce) { .job-card-enter { animation: none; } .job-card, .load-more-jobs { transition: none; } }
 
         [data-bs-theme="dark"] .job-card:hover {
             border-color: rgba(255, 255, 255, 0.15);
@@ -662,8 +679,7 @@
     <nav class="py-3 navbar navbar-expand-lg navbar-modern fixed-top">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center" href="#">
-                <img src="{{ asset('assets/media/favicons/logo_harkatnegeri.png') }}" alt="Logo" class="me-2" style="width: 38px; height: 38px; object-fit: contain;">
-                <span class="navbar-brand-text fs-4"><span class="fw-normal">Tracer</span> <span class="fw-bold">Study TI UHN</span></span>
+                <img src="{{ asset('lg-tracer.png') }}" alt="Tracer Study TI UHN" style="height: 42px; max-width: min(220px, 55vw); object-fit: contain;">
             </a>
             <button class="border-0 shadow-none navbar-expand-lg navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
                 <span class="navbar-toggler-icon"></span>
@@ -848,20 +864,20 @@
 
             <div class="row g-4">
                 @forelse($recentJobs as $job)
-                    <div class="col-lg-4 col-md-6">
+                    <div class="col-lg-4 col-md-6 job-list-item" data-job-index="{{ $loop->index }}" @if($loop->index >= 6) hidden @endif>
                         <div class="p-4 job-card d-flex flex-column justify-content-between h-100">
                             <div>
-                                <div class="mb-3 d-flex align-items-center justify-content-between">
-                                    <span class="badge bg-primary-light text-primary rounded-pill px-2.5 py-1.5 fs-xs fw-bold">{{ $job->category }}</span>
-                                    <small class="text-muted"><i class="fa fa-calendar-alt me-1"></i> {{ $job->created_at->diffForHumans() }}</small>
+                                <div class="gap-2 mb-3 d-flex align-items-center justify-content-between">
+                                    <span class="job-category">{{ $job->category }}</span>
+                                    <small class="job-date"><i class="fa fa-calendar-alt me-1"></i>{{ $job->created_at->diffForHumans() }}</small>
                                 </div>
-                                <h4 class="mb-1 fw-bold text-dark">{{ $job->position }}</h4>
-                                <h6 class="mb-3 text-muted fw-semibold"><i class="fa fa-building me-1"></i> {{ $job->company_name }}</h6>
+                                <h4 class="job-title fw-bold text-dark">{{ $job->position }}</h4>
+                                <h6 class="mb-3 job-company"><i class="fa fa-building me-1"></i>{{ $job->company_name }}</h6>
 
-                                <div class="flex-wrap gap-3 mb-4 d-flex text-muted small">
-                                    <span><i class="fa fa-map-marker-alt text-danger me-1"></i> {{ $job->location }}</span>
+                                <div class="flex-wrap gap-3 mb-4 d-flex job-meta small">
+                                    <span><i class="fa fa-map-marker-alt text-danger me-1"></i>{{ $job->location }}</span>
                                     @if($job->salary_range)
-                                        <span><i class="fa fa-money-bill-wave text-success me-1"></i> {{ $job->salary_range }}</span>
+                                        <span><i class="fa fa-money-bill-wave text-success me-1"></i>{{ $job->salary_range }}</span>
                                     @endif
                                 </div>
                             </div>
@@ -876,7 +892,7 @@
                                             <i class="fa fa-check-circle me-1"></i> Sudah Dilamar
                                         </button>
                                     @else
-                                        <button class="py-2 btn btn-primary btn-sm rounded-pill flex-grow-1 fw-bold btn-apply-landing"
+                                        <button class="py-2 btn btn-sm rounded-pill flex-grow-1 fw-bold btn-apply-landing"
                                             data-id="{{ $job->id }}"
                                             data-position="{{ $job->position }}"
                                             data-company="{{ $job->company_name }}">
@@ -884,7 +900,7 @@
                                         </button>
                                     @endif
                                 @else
-                                    <a href="{{ route('login') }}" class="py-2 text-center border btn btn-light btn-sm rounded-pill flex-grow-1 fw-bold text-primary">Lamar</a>
+                                    <a href="{{ route('login') }}" class="py-2 text-center btn btn-sm rounded-pill flex-grow-1 fw-bold job-login-apply">Lamar</a>
                                 @endauth
                             </div>
                         </div>
@@ -898,6 +914,14 @@
                     </div>
                 @endforelse
             </div>
+            @if($recentJobs->count() > 6)
+                <div class="load-more-wrap" id="load-more-jobs-wrap">
+                    <button type="button" class="load-more-jobs" id="load-more-jobs">
+                        Muat Lebih Banyak <i class="fa fa-arrow-down ms-2"></i>
+                    </button>
+                    <div class="load-more-count" id="load-more-jobs-count">Menampilkan 6 dari {{ $recentJobs->count() }} lowongan</div>
+                </div>
+            @endif
         </div>
     </section>
 
@@ -1117,6 +1141,27 @@
 
         var isAuthenticated = @json(Auth::check());
         var hasFilledTracer = @json($hasFilledTracer ?? false);
+
+        var jobCards = Array.from(document.querySelectorAll('.job-list-item'));
+        var visibleJobCount = Math.min(6, jobCards.length);
+        var loadMoreJobsButton = document.getElementById('load-more-jobs');
+        var loadMoreJobsCount = document.getElementById('load-more-jobs-count');
+        if (loadMoreJobsButton) {
+            loadMoreJobsButton.addEventListener('click', function() {
+                var nextVisibleCount = Math.min(visibleJobCount + 6, jobCards.length);
+                jobCards.slice(visibleJobCount, nextVisibleCount).forEach(function(card) {
+                    card.hidden = false;
+                    card.classList.add('job-card-enter');
+                });
+                visibleJobCount = nextVisibleCount;
+                if (loadMoreJobsCount) {
+                    loadMoreJobsCount.textContent = 'Menampilkan ' + visibleJobCount + ' dari ' + jobCards.length + ' lowongan';
+                }
+                if (visibleJobCount >= jobCards.length) {
+                    document.getElementById('load-more-jobs-wrap').hidden = true;
+                }
+            });
+        }
 
         // Helper: tampilkan tracer gate modal
         function showTracerGate() {

@@ -55,6 +55,14 @@ Route::middleware(['auth', 'cekrole:admin,superadmin'])->group(function () {
     Route::get('/api/dosen', [DosenController::class, 'getDataDosen'])->name('api.dosen');
     Route::get('/api/tahun-akademik', [DosenController::class, 'getTahunAkademik'])->name('api.tahun-akademik');
 
+    // Academic Early Warning records appended to the existing prediction area.
+    Route::prefix('/admin/prediksi/academic-risk')->name('admin.prediksi.academic-risk.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\AcademicRiskController::class, 'index'])->name('index');
+        Route::post('/import', [\App\Http\Controllers\AcademicRiskController::class, 'import'])->name('import');
+        Route::patch('/{assessment}/review', [\App\Http\Controllers\AcademicRiskController::class, 'review'])->name('review');
+        Route::delete('/{assessment}', [\App\Http\Controllers\AcademicRiskController::class, 'destroy'])->name('destroy');
+    });
+
     // Admin Prediksi pages
     Route::get('/admin/prediksi', [AdminPrediksiController::class, 'index'])->name('admin.prediksi.index');
     Route::get('/admin/prediksi/data', [AdminPrediksiController::class, 'data'])->name('admin.prediksi.data');

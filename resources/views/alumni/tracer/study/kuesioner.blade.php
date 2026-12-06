@@ -5,11 +5,12 @@
         <!-- Premium Assets -->
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
         <link rel="stylesheet" href="{{ asset('css/tracer-wizard.css') }}">
+        <link rel="stylesheet" href="{{ asset('css/ai-career-widget.css') }}?v=1">
         <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
         <div class="container py-4">
             <div class="wizard-header animate-fade-in">
-                <i class="fas fa-graduation-cap fa-3x text-primary mb-3"></i>
+                <i class="mb-3 fas fa-graduation-cap fa-3x text-primary"></i>
                 <h1>Tracer Study Alumni</h1>
                 <p>Bantu kami meningkatkan kualitas pendidikan dengan berbagi progres karir Anda</p>
             </div>
@@ -38,13 +39,13 @@
 
             @if ($errors->any())
                 <div
-                    class="alert alert-danger rounded-4 mb-4 animate-fade-in shadow-sm border-0 border-start border-4 border-danger">
+                    class="mb-4 border-0 border-4 shadow-sm alert alert-danger rounded-4 animate-fade-in border-start border-danger">
                     <div class="d-flex align-items-center">
-                        <div class="alert-icon-container me-3 bg-danger bg-opacity-10 p-2 rounded-3 text-danger">
+                        <div class="p-2 alert-icon-container me-3 bg-danger bg-opacity-10 rounded-3 text-danger">
                             <i class="fas fa-exclamation-circle fa-lg"></i>
                         </div>
                         <div>
-                            <h6 class="fw-bold mb-1 text-danger">Terjadi Kesalahan!</h6>
+                            <h6 class="mb-1 fw-bold text-danger">Terjadi Kesalahan!</h6>
                             <ul class="mb-0 small text-danger-emphasis">
                                 @foreach ($errors->all() as $error)
                                     <li>{{ $error }}</li>
@@ -61,8 +62,8 @@
 
                     <!-- STEP 1: IDENTITAS (Kemdikbud Style) -->
                     <div class="form-section active" data-step="1">
-                        <div class="section-header mb-4">
-                            <h3 class="fw-bold mb-0"><i class="fas fa-id-card me-2 text-primary"></i> Identitas</h3>
+                        <div class="mb-4 section-header">
+                            <h3 class="mb-0 fw-bold"><i class="fas fa-id-card me-2 text-primary"></i> Identitas</h3>
                             <p class="text-muted">Lengkapi data identitas Anda sebelum mengisi kuesioner</p>
                         </div>
 
@@ -152,8 +153,8 @@
 
                     <!-- STEP 2: STATUS PEKERJAAN -->
                     <div class="form-section" data-step="2">
-                        <div class="section-header mb-4">
-                            <h3 class="fw-bold mb-0"><i class="fas fa-briefcase me-2 text-primary"></i> Status Anda Saat Ini
+                        <div class="mb-4 section-header">
+                            <h3 class="mb-0 fw-bold"><i class="fas fa-briefcase me-2 text-primary"></i> Status Anda Saat Ini
                             </h3>
                             <p class="text-muted">Pilih kondisi yang paling mendeskripsikan aktivitas Anda</p>
                         </div>
@@ -219,8 +220,8 @@
                     <!-- STEP 3: DETAIL KARIR / USAHA -->
                     <div class="form-section" data-step="3">
                         <div id="working_details" style="display: none;">
-                            <div class="section-header mb-4">
-                                <h3 class="fw-bold mb-0"><i class="fas fa-building me-2 text-primary"></i> Detail Pekerjaan
+                            <div class="mb-4 section-header">
+                                <h3 class="mb-0 fw-bold"><i class="fas fa-building me-2 text-primary"></i> Detail Pekerjaan
                                 </h3>
                                 <p class="text-muted">Informasi mengenai tempat Anda berkarir saat ini</p>
                             </div>
@@ -280,8 +281,8 @@
                             </div>
 
                             <!-- Data Atasan Section -->
-                            <div class="section-header mb-4 mt-4">
-                                <h3 class="fw-bold mb-0"><i class="fas fa-user-tie me-2 text-primary"></i> Data Atasan
+                            <div class="mt-4 mb-4 section-header">
+                                <h3 class="mb-0 fw-bold"><i class="fas fa-user-tie me-2 text-primary"></i> Data Atasan
                                     (User)</h3>
                                 <p class="text-muted">Informasi atasan langsung Anda untuk evaluasi pengguna lulusan</p>
                             </div>
@@ -309,8 +310,8 @@
                         </div>
 
                         <div id="study_details" style="display: none;">
-                            <div class="section-header mb-4">
-                                <h3 class="fw-bold mb-0"><i class="fas fa-university me-2 text-primary"></i> Detail Studi
+                            <div class="mb-4 section-header">
+                                <h3 class="mb-0 fw-bold"><i class="fas fa-university me-2 text-primary"></i> Detail Studi
                                     Lanjut</h3>
                                 <p class="text-muted">Informasi mengenai pendidikan lanjut yang Anda tempuh</p>
                             </div>
@@ -337,7 +338,7 @@
                             </div>
                         </div>
 
-                        <div id="no_details" style="display: none;" class="text-center py-5">
+                        <div id="no_details" style="display: none;" class="py-5 text-center">
                             <div
                                 style="width:64px;height:64px;background:var(--success-light);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;margin-bottom:1rem;">
                                 <i class="fas fa-check fa-2x" style="color:var(--success)"></i>
@@ -349,8 +350,8 @@
 
                     <!-- STEP 4: PENCARIAN KERJA -->
                     <div class="form-section" data-step="4">
-                        <div class="section-header mb-4">
-                            <h3 class="fw-bold mb-0"><i class="fas fa-search-plus me-2 text-primary"></i> Proses Pencarian
+                        <div class="mb-4 section-header">
+                            <h3 class="mb-0 fw-bold"><i class="fas fa-search-plus me-2 text-primary"></i> Proses Pencarian
                                 Kerja</h3>
                             <p class="text-muted">Bagaimana histori Anda dalam menemukan kesempatan berkarir?</p>
                         </div>
@@ -445,8 +446,8 @@
 
                     <!-- STEP 5: KOMPETENSI -->
                     <div class="form-section" data-step="5">
-                        <div class="section-header mb-4">
-                            <h3 class="fw-bold mb-0"><i class="fas fa-chart-bar me-2 text-primary"></i> Evaluasi Kompetensi
+                        <div class="mb-4 section-header">
+                            <h3 class="mb-0 fw-bold"><i class="fas fa-chart-bar me-2 text-primary"></i> Evaluasi Kompetensi
                             </h3>
                             <p class="text-muted">Menurut Anda seberapa besar penekanan kompetensi di bawah ini diperlukan
                                 dalam pekerjaan?<br>
@@ -456,7 +457,7 @@
                         </div>
 
                         <div class="competency-table-wrapper">
-                            <table class="table competency-table align-middle mb-0">
+                            <table class="table mb-0 align-middle competency-table">
                                 <thead>
                                     <tr>
                                         <th style="width:40%">Aspek Kompetensi</th>
@@ -512,45 +513,64 @@
 
                     <!-- STEP 6: PREDIKSI & SUBMIT -->
                     <div class="form-section" data-step="6">
-                        <div class="section-header mb-4">
-                            <h3 class="fw-bold mb-0"><i class="fas fa-magic me-2 text-primary"></i> Prediksi Karir & Penutup
+                        <div class="mb-4 section-header">
+                            <h3 class="mb-0 fw-bold"><i class="fas fa-magic me-2 text-primary"></i> Prediksi Karir & Penutup
                             </h3>
                             <p class="text-muted">Unggah transkrip untuk analisis AI dan berikan masukan untuk kampus</p>
                         </div>
 
-                        <div class="upload-area p-4 p-md-5 text-center mb-4 position-relative">
-                            <div id="ai_loading" style="z-index: 10;"
-                                class="position-absolute top-0 start-0 w-100 h-100 bg-white bg-opacity-75 rounded-4 d-none flex-column align-items-center justify-content-center">
+                        <div id="ai_dropzone" class="mb-4 ai-dropzone">
+                            <div id="ai_loading" class="ai-loading-overlay d-none">
                                 <button type="button" id="close_ai_loading"
-                                    class="btn-close position-absolute top-0 end-0 m-3" aria-label="Close"></button>
-                                <div class="spinner-border text-primary mb-3" role="status"></div>
-                                <h6 class="fw-bold">AI Sedang Menganalisis Transkrip...</h6>
-                                <p id="ai_status_text" class="small text-muted">Mohon tunggu sebentar</p>
+                                    class="top-0 m-3 btn-close position-absolute end-0" aria-label="Close"></button>
+                                <div class="mb-2 spinner-border text-primary" role="status"></div>
+                                <h6 class="mb-1 fw-bold">AI Sedang Menganalisis Transkrip Nilai...</h6>
+                                <p id="ai_status_text" class="mb-0 small text-muted">Mohon tunggu sebentar</p>
+                                <div class="ai-stage-pills">
+                                    <span id="ai_stage_1" class="ai-stage-pill active"><i class="fa fa-file-pdf"></i> 1. Ekstraksi PDF</span>
+                                    <span id="ai_stage_2" class="ai-stage-pill"><i class="fa fa-database"></i> 2. Simpan Nilai</span>
+                                    <span id="ai_stage_3" class="ai-stage-pill"><i class="fa fa-robot"></i> 3. Prediksi Karir</span>
+                                </div>
                             </div>
 
-                            <div
-                                style="width:56px;height:56px;background:var(--primary-lighter);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;margin-bottom:1rem;">
-                                <i class="fas fa-cloud-upload-alt fa-lg" style="color:var(--primary)"></i>
+                            <div class="ai-upload-icon-wrap">
+                                <i class="fa fa-file-pdf"></i>
+                                <span class="ai-upload-sparkle"><i class="fa fa-magic"></i></span>
                             </div>
-                            <h5 class="fw-bold mb-1">Unggah Transkrip Nilai</h5>
-                            <p class="small text-muted mb-3">Format: PDF, JPG, JPEG, atau PNG &mdash; Maks. 5MB</p>
-                            <input type="file" name="transcript" id="transcript_input" class="form-control"
-                                accept=".pdf,.jpg,.jpeg,.png" style="max-width:400px;margin:0 auto;">
+                            <h5 class="mb-1 fw-bold">Analisis Karir AI dari Transkrip Nilai</h5>
+                            <p class="mx-auto mb-0 small text-muted" style="max-width: 520px;">
+                                Tarik &amp; lepas file PDF transkrip nilai Anda atau klik tombol di bawah untuk memperoleh rekomendasi karir TI berbasis nilai akademik.
+                            </p>
+
+                            <input type="file" name="transcript" id="transcript_input" class="d-none" accept=".pdf">
+
+                            <div class="ai-upload-actions">
+                                <label for="transcript_input" class="mb-0 ai-upload-btn">
+                                    <i class="fa fa-cloud-upload-alt"></i> Pilih File Transkrip PDF
+                                </label>
+                                <div id="selected_transcript_chip" class="ai-file-pill d-none">
+                                    <i class="fa fa-check-circle text-success"></i>
+                                    <span id="selected_transcript_name" class="file-name"></span>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Prediction Results Area -->
-                        <div id="prediction_results" style="display: none;" class="mb-4 animate-fade-in">
-                            <div class="glass-card p-4">
-                                <div class="d-flex align-items-center mb-3">
-                                    <div
-                                        style="width:40px;height:40px;background:var(--primary-lighter);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;margin-right:0.75rem;">
-                                        <i class="fas fa-robot" style="color:var(--primary)"></i>
+                        <div id="prediction_results" style="display: none;" class="mb-4 ai-career-showcase animate-fade-in">
+                            <div class="ai-career-header">
+                                <div class="gap-3 d-flex align-items-center">
+                                    <span class="ai-header-badge"><i class="fa fa-robot"></i></span>
+                                    <div>
+                                        <div class="fw-bold fs-6">Rekomendasi Karir AI Berdasarkan Transkrip</div>
+                                        <div class="small text-white-50">Pemetaan otomatis kekuatan nilai mata kuliah ke profil profesi TI</div>
                                     </div>
-                                    <h5 class="fw-bold mb-0">Rekomendasi Karir (AI Prediction)</h5>
                                 </div>
-                                <div id="prediction_text" class="text-muted mb-0" style="line-height: 1.7;">
-                                    <!-- AI Content will be injected here -->
-                                </div>
+                                <button type="button" id="btn_copy_ai_result" class="ai-copy-btn">
+                                    <i class="fa fa-copy"></i> Salin Rekomendasi
+                                </button>
+                            </div>
+                            <div class="ai-career-body">
+                                <div id="prediction_text"></div>
                             </div>
                         </div>
 
@@ -560,7 +580,7 @@
                                 placeholder="Tuliskan saran konstruktif Anda untuk peningkatan kualitas pendidikan..."></textarea>
                         </div>
 
-                        <div class="alert alert-info py-3 rounded-3">
+                        <div class="py-3 alert alert-info rounded-3">
                             <div class="d-flex align-items-start">
                                 <div
                                     style="width:36px;height:36px;background:rgba(13,71,161,0.1);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;margin-right:0.75rem;flex-shrink:0;">
@@ -576,17 +596,22 @@
                         </div>
                     </div>
 
-                    <!-- NAvigation -->
-                    <div class="wizard-nav">
-                        <button type="button" class="btn btn-wizard btn-prev" style="visibility: hidden;">
-                            <i class="fas fa-arrow-left me-2"></i> Sebelumnya
+                    <!-- Navigation -->
+                    <div class="akila-wizard-footer">
+                        <button type="button" class="btn-wiz btn-wiz-prev btn-prev" style="visibility: hidden;">
+                            <span class="wiz-icon"><i class="fa fa-arrow-left"></i></span>
+                            <span>Sebelumnya</span>
                         </button>
-                        <button type="button" class="btn btn-wizard btn-next">
-                            Selanjutnya <i class="fas fa-arrow-right ms-2"></i>
-                        </button>
-                        <button type="submit" class="btn btn-wizard btn-submit" style="display: none;">
-                            <i class="fas fa-paper-plane me-2"></i> Kirim Form Alumni
-                        </button>
+                        <div class="akila-wizard-footer-right">
+                            <button type="button" class="btn-wiz btn-wiz-next btn-next">
+                                <span>Selanjutnya</span>
+                                <span class="wiz-icon"><i class="fa fa-arrow-right"></i></span>
+                            </button>
+                            <button type="submit" class="btn-wiz btn-wiz-save btn-submit" style="display: none;">
+                                <span class="wiz-icon"><i class="fa fa-paper-plane"></i></span>
+                                <span>Kirim Kuesioner</span>
+                            </button>
+                        </div>
                     </div>
                 </form>
             </div>
@@ -643,12 +668,13 @@
                     originalShowStep.call(window.wizard, step);
 
                     btnPrev.style.visibility = step === 1 ? 'hidden' : 'visible';
+                    btnPrev.classList.toggle('is-hidden-step1', step === 1);
 
                     if (step === this.totalSteps) {
                         btnNext.style.display = 'none';
-                        btnSubmit.style.display = 'inline-block';
+                        btnSubmit.style.display = 'inline-flex';
                     } else {
-                        btnNext.style.display = 'inline-block';
+                        btnNext.style.display = 'inline-flex';
                         btnSubmit.style.display = 'none';
                     }
                 };

@@ -1,0 +1,818 @@
+/* ==========================================================
+   MAHASISWA & ALUMNI PORTAL — AKILA MODERN DASHBOARD STYLES
+   Clean modular CSS with full Dark Mode (#page-container.dark-mode)
+   ========================================================== */
+
+.dashboard-shell,
+.student-detail-shell {
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: clamp(16px, 2vw, 28px);
+    box-sizing: border-box;
+}
+
+.student-meta-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+}
+
+.student-career-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.student-tabs-nav {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+}
+
+.student-tabs-nav::-webkit-scrollbar {
+    display: none;
+}
+
+.chart-bar-wrap {
+    height: 250px;
+    width: 100%;
+    position: relative;
+}
+
+/* ── Hero Banner ── */
+.dashboard-hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #1d4ed8 100%);
+    border-radius: 20px;
+    padding: 26px 28px;
+    color: #ffffff;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 20px;
+}
+
+.dashboard-hero::after {
+    content: "";
+    position: absolute;
+    right: -60px;
+    top: -60px;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(59, 130, 246, 0.28) 0%, rgba(59, 130, 246, 0) 70%);
+    pointer-events: none;
+}
+
+.hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    background: rgba(255, 255, 255, 0.14);
+    color: #e2e8f0;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.hero-badge-success {
+    background: rgba(16, 185, 129, 0.22);
+    color: #a7f3d0;
+    border-color: rgba(16, 185, 129, 0.35);
+}
+
+.hero-badge-warning {
+    background: rgba(245, 158, 11, 0.22);
+    color: #fde68a;
+    border-color: rgba(245, 158, 11, 0.35);
+}
+
+.hero-badge-danger {
+    background: rgba(239, 68, 68, 0.24);
+    color: #fecaca;
+    border-color: rgba(239, 68, 68, 0.4);
+}
+
+.hero-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    background: rgba(15, 23, 42, 0.45);
+    color: #cbd5e1;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.hero-cta-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 16px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+}
+
+.hero-cta-primary {
+    background: #ffffff;
+    color: #0f172a;
+}
+
+.hero-cta-primary:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+    transform: translateY(-1px);
+}
+
+.hero-cta-ghost {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.22);
+}
+
+.hero-cta-ghost:hover {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+.hero-clock-box {
+    background: rgba(15, 23, 42, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+    padding: 12px 16px;
+    text-align: right;
+    min-width: 190px;
+}
+
+/* ── Academic Guidance / EWS Alert Banner ── */
+.ews-dashboard-alert {
+    border-radius: 16px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    border: 1px solid #bfdbfe;
+    background: #eff6ff;
+    color: #1e3a8a;
+}
+
+.ews-dashboard-alert.is-high {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+}
+
+.ews-dashboard-alert.is-medium {
+    background: #fffbeb;
+    border-color: #fde68a;
+    color: #92400e;
+}
+
+.ews-dashboard-alert.is-safe {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #065f46;
+}
+
+/* ── Metric Cards ── */
+.metric-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 18px 20px;
+    height: 100%;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.metric-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+}
+
+.metric-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    flex-shrink: 0;
+}
+
+.metric-blue .metric-icon { background: #eff6ff; color: #2563eb; }
+.metric-emerald .metric-icon { background: #ecfdf5; color: #059669; }
+.metric-amber .metric-icon { background: #fffbeb; color: #d97706; }
+.metric-violet .metric-icon { background: #f5f3ff; color: #7c3aed; }
+.metric-rose .metric-icon { background: #fef2f2; color: #dc2626; }
+
+.metric-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+}
+
+.metric-value {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 6px 0 4px;
+    line-height: 1.2;
+}
+
+.metric-sub {
+    font-size: 0.78rem;
+    color: #64748b;
+}
+
+/* ── Panel Cards ── */
+.panel-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 20px 22px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+}
+
+.panel-title {
+    font-size: 1rem;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0;
+}
+
+.panel-subtitle {
+    font-size: 0.78rem;
+    color: #64748b;
+}
+
+.kpi-widget {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px 14px;
+}
+
+.career-stat-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px 10px;
+    text-align: center;
+    transition: border-color 0.2s ease;
+}
+
+.career-stat-card:hover {
+    border-color: #93c5fd;
+}
+
+/* ── Checklist ── */
+.checklist-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.2s ease;
+}
+
+.checklist-item:hover {
+    border-color: #93c5fd;
+    background: #eff6ff;
+}
+
+/* ── Shortcuts ── */
+.shortcut-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 16px 18px;
+    text-decoration: none;
+    color: inherit;
+    height: 100%;
+    transition: all 0.2s ease;
+}
+
+.shortcut-box:hover {
+    transform: translateY(-2px);
+    border-color: #2563eb;
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.08);
+}
+
+.shortcut-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+
+.shortcut-icon.blue { background: #eff6ff; color: #2563eb; }
+.shortcut-icon.rose { background: #fef2f2; color: #dc2626; }
+.shortcut-icon.emerald { background: #ecfdf5; color: #059669; }
+.shortcut-icon.violet { background: #f5f3ff; color: #7c3aed; }
+.shortcut-icon.amber { background: #fffbeb; color: #d97706; }
+.shortcut-icon.slate { background: #f1f5f9; color: #334155; }
+
+/* ── Dark Mode Support ── */
+#page-container.dark-mode .metric-card,
+#page-container.dark-mode .panel-card,
+#page-container.dark-mode .shortcut-box {
+    background: #1e293b;
+    border-color: #334155;
+    color: #e2e8f0;
+}
+
+#page-container.dark-mode .metric-value,
+#page-container.dark-mode .panel-title {
+    color: #f8fafc;
+}
+
+#page-container.dark-mode .metric-label,
+#page-container.dark-mode .metric-sub,
+#page-container.dark-mode .panel-subtitle {
+    color: #94a3b8;
+}
+
+#page-container.dark-mode .kpi-widget,
+#page-container.dark-mode .career-stat-card,
+#page-container.dark-mode .checklist-item {
+    background: #0f172a;
+    border-color: #334155;
+    color: #e2e8f0;
+}
+
+#page-container.dark-mode .checklist-item:hover,
+#page-container.dark-mode .shortcut-box:hover {
+    border-color: #3b82f6;
+    background: #172554;
+}
+
+#page-container.dark-mode .ews-dashboard-alert {
+    background: #172554;
+    border-color: #1e40af;
+    color: #dbeafe;
+}
+
+#page-container.dark-mode .ews-dashboard-alert.is-high {
+    background: #450a0a;
+    border-color: #991b1b;
+    color: #fecaca;
+}
+
+#page-container.dark-mode .ews-dashboard-alert.is-medium {
+    background: #451a03;
+    border-color: #92400e;
+    color: #fde68a;
+}
+
+#page-container.dark-mode .ews-dashboard-alert.is-safe {
+    background: #064e3b;
+    border-color: #065f46;
+    color: #a7f3d0;
+}
+
+#page-container.dark-mode .metric-blue .metric-icon,
+#page-container.dark-mode .shortcut-icon.blue { background: #1e3a8a; color: #93c5fd; }
+#page-container.dark-mode .metric-emerald .metric-icon,
+#page-container.dark-mode .shortcut-icon.emerald { background: #064e3b; color: #6ee7b7; }
+#page-container.dark-mode .metric-amber .metric-icon,
+#page-container.dark-mode .shortcut-icon.amber { background: #78350f; color: #fcd34d; }
+#page-container.dark-mode .metric-violet .metric-icon,
+#page-container.dark-mode .shortcut-icon.violet { background: #4c1d95; color: #c4b5fd; }
+#page-container.dark-mode .metric-rose .metric-icon,
+#page-container.dark-mode .shortcut-icon.rose { background: #7f1d1d; color: #fca5a5; }
+#page-container.dark-mode .shortcut-icon.slate { background: #334155; color: #cbd5e1; }
+
+#page-container.dark-mode .student-detail-table,
+#page-container.dark-mode .student-detail-table th,
+#page-container.dark-mode .student-detail-table td {
+    background-color: #0f172a !important;
+    border-color: #334155 !important;
+    color: #e2e8f0 !important;
+}
+
+#page-container.dark-mode .student-detail-table thead th {
+    background-color: #1e293b !important;
+    color: #f8fafc !important;
+}
+
+/* ── Responsive Breakpoints ── */
+@media (max-width: 1199.98px) {
+    .student-meta-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .dashboard-hero {
+        padding: 20px;
+    }
+
+    .hero-clock-box {
+        width: 100%;
+        min-width: 0;
+        text-align: left;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px 14px;
+    }
+
+    .student-career-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767.98px) {
+    .dashboard-shell,
+    .student-detail-shell {
+        padding: 14px 12px 24px;
+    }
+
+    .student-meta-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    .dashboard-hero h2 {
+        font-size: 1.35rem !important;
+    }
+
+    .hero-cta-group {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px !important;
+        width: 100%;
+    }
+
+    .hero-cta-group .hero-cta-btn {
+        justify-content: center;
+        width: 100%;
+        padding: 9px 12px;
+        font-size: 0.78rem;
+    }
+
+    .hero-cta-group .hero-cta-btn:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+
+    .ews-dashboard-alert > a.btn {
+        width: 100%;
+        text-align: center;
+    }
+
+    .student-detail-shell .akila-header-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        gap: 8px;
+    }
+
+    .student-detail-shell .akila-header-actions a {
+        justify-content: center;
+        width: 100%;
+    }
+
+    .student-detail-shell .akila-detail-card {
+        padding: 16px;
+    }
+
+    .student-detail-shell .akila-detail-title {
+        font-size: 1.05rem;
+    }
+
+    .student-detail-shell .akila-tab-btn {
+        padding: 12px 10px;
+        font-size: 0.78rem;
+    }
+
+    .metric-card,
+    .panel-card,
+    .shortcut-box {
+        padding: 15px 16px;
+        border-radius: 14px;
+    }
+
+    .metric-value {
+        font-size: 1.18rem;
+    }
+
+    .chart-bar-wrap {
+        height: 210px;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .student-career-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .student-career-grid > .career-stat-card:last-child {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 479.98px) {
+    .student-meta-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .hero-cta-group {
+        grid-template-columns: 1fr;
+    }
+
+    .checklist-item {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+}
+
+/* ==========================================================
+   AKILA WIZARD (PERBARUI DATA TRACER STUDY)
+   ========================================================== */
+.akila-wizard-stepper {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.akila-step-btn {
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s ease;
+    color: #475569;
+}
+
+.akila-step-btn:hover {
+    border-color: #93c5fd;
+    background: #f8fafc;
+}
+
+.akila-step-num {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: #f1f5f9;
+    color: #475569;
+    font-weight: 700;
+    font-size: 0.8rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.akila-step-text {
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.akila-step-btn.active {
+    border-color: #2563eb;
+    background: #eff6ff;
+    color: #1e40af;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
+}
+
+.akila-step-btn.active .akila-step-num {
+    background: #2563eb;
+    color: #ffffff;
+}
+
+.akila-step-btn.completed {
+    border-color: #a7f3d0;
+    background: #ecfdf5;
+    color: #065f46;
+}
+
+.akila-step-btn.completed .akila-step-num {
+    background: #10b981;
+    color: #ffffff;
+}
+
+.akila-wizard-progress {
+    height: 6px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+    margin-bottom: 20px;
+}
+
+.akila-wizard-progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #2563eb, #10b981);
+    border-radius: 999px;
+    transition: width 0.25s ease;
+}
+
+.akila-wizard-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 24px 26px;
+    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+}
+
+.akila-wizard-section {
+    display: none;
+}
+
+.akila-wizard-section.active {
+    display: block;
+    animation: wizardFadeIn 0.2s ease;
+}
+
+@keyframes wizardFadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.akila-wizard-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 26px;
+    padding-top: 18px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.akila-status-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.akila-status-option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 14px;
+    background: #f8fafc;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.akila-status-option input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.akila-status-option:hover {
+    border-color: #93c5fd;
+    background: #eff6ff;
+}
+
+.akila-status-option.is-selected,
+.akila-status-option:has(input:checked) {
+    border-color: #2563eb;
+    background: #eff6ff;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.akila-upload-box {
+    position: relative;
+    border: 2px dashed #cbd5e1;
+    border-radius: 16px;
+    background: #f8fafc;
+    padding: 28px 20px;
+    text-align: center;
+}
+
+.akila-ai-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    background: rgba(255, 255, 255, 0.92);
+    border-radius: 14px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Dark Mode Wizard */
+#page-container.dark-mode .akila-step-btn,
+#page-container.dark-mode .akila-wizard-card {
+    background: #1e293b;
+    border-color: #334155;
+    color: #e2e8f0;
+}
+
+#page-container.dark-mode .akila-step-num {
+    background: #0f172a;
+    color: #94a3b8;
+}
+
+#page-container.dark-mode .akila-step-btn.active {
+    background: #172554;
+    border-color: #3b82f6;
+    color: #93c5fd;
+}
+
+#page-container.dark-mode .akila-step-btn.completed {
+    background: #064e3b;
+    border-color: #059669;
+    color: #a7f3d0;
+}
+
+#page-container.dark-mode .akila-wizard-progress,
+#page-container.dark-mode .akila-wizard-footer {
+    border-color: #334155;
+    background-color: #0f172a;
+}
+
+#page-container.dark-mode .akila-wizard-footer {
+    background-color: transparent;
+}
+
+#page-container.dark-mode .akila-status-option,
+#page-container.dark-mode .akila-upload-box {
+    background: #0f172a;
+    border-color: #334155;
+    color: #e2e8f0;
+}
+
+#page-container.dark-mode .akila-status-option.is-selected,
+#page-container.dark-mode .akila-status-option:has(input:checked) {
+    background: #172554;
+    border-color: #3b82f6;
+}
+
+#page-container.dark-mode .akila-ai-overlay {
+    background: rgba(15, 23, 42, 0.92);
+    color: #f8fafc;
+}
+
+@media (max-width: 991.98px) {
+    .akila-wizard-stepper {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .akila-wizard-stepper {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .akila-wizard-card {
+        padding: 18px 16px;
+    }
+
+    .akila-wizard-footer {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .akila-wizard-footer button {
+        width: 100%;
+        justify-content: center;
+    }
+}

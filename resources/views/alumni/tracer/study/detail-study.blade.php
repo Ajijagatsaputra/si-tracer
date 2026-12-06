@@ -1,439 +1,353 @@
 @extends('layout')
 
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/student-dashboard.css') }}?v=3">
+@endpush
+
 @section('content')
-    <main id="main-container">
-        <!-- Hero Section / Header -->
-        <div class="bg-white border-bottom shadow-sm">
-            <div class="container py-4">
-                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+@php
+    $statusLabels = [
+        'bekerja_full'  => ['label' => 'Bekerja (Full / Part Time)', 'badge' => 'st-green', 'icon' => 'fa-briefcase'],
+        'wirausaha'     => ['label' => 'Wirausaha', 'badge' => 'st-amber', 'icon' => 'fa-store'],
+        'lanjutstudy'   => ['label' => 'Lanjut Studi', 'badge' => 'st-blue', 'icon' => 'fa-graduation-cap'],
+        'belum_bekerja' => ['label' => 'Memungkinkan / Belum Bekerja', 'badge' => 'st-slate', 'icon' => 'fa-search'],
+        'tidak'         => ['label' => 'Tidak Bekerja / Sedang Mencari', 'badge' => 'st-red', 'icon' => 'fa-clock'],
+    ];
+    $currentStatus = $statusLabels[$tracer->status_pekerjaan] ?? ['label' => ucfirst(str_replace('_', ' ', $tracer->status_pekerjaan ?? '-')), 'badge' => 'st-slate', 'icon' => 'fa-user'];
+
+    $initials = collect(explode(' ', trim($tracer->nama ?? 'AL')))
+        ->filter()
+        ->map(fn ($part) => strtoupper(substr($part, 0, 1)))
+        ->take(2)
+        ->join('');
+
+    $formatRating = function ($val) {
+        if ($val === null || $val === '') return '-';
+        $map = [
+            'sangat_baik'  => 'Sangat Baik (5/5)',
+            'baik'         => 'Baik (4/5)',
+            'cukup'        => 'Cukup (3/5)',
+            'kurang_baik'  => 'Kurang Baik (2/5)',
+            'tidak_baik'   => 'Tidak Baik (1/5)',
+            'sangat_besar' => 'Sangat Besar (5/5)',
+            'besar'        => 'Besar (4/5)',
+            'cukup_besar'  => 'Cukup Besar (3/5)',
+            'kurang_besar' => 'Kurang (2/5)',
+            'tidak_sama_sekali' => 'Tidak Sama Sekali (1/5)',
+            'sangat_tinggi' => 'Sangat Tinggi (5)',
+            'tinggi'        => 'Tinggi (4)',
+            'rendah'        => 'Rendah (2)',
+            'sangat_rendah' => 'Sangat Rendah (1)',
+        ];
+        if (is_numeric($val)) return $val . ' / 5';
+        return $map[strtolower((string) $val)] ?? ucfirst(str_replace('_', ' ', (string) $val));
+    };
+
+    $prodiLabel = str_contains(strtolower($tracer->prodi ?? ''), 'informatika') || empty($tracer->prodi)
+        ? 'Teknik Informatika'
+        : ucwords(str_replace('_', ' ', $tracer->prodi));
+@endphp
+
+<main id="main-container">
+    <div class="akila-page-wrap student-detail-shell">
+        {{-- Breadcrumb & Actions --}}
+        <div class="gap-3 mb-4 d-flex flex-column flex-xl-row justify-content-between align-items-xl-center">
+            <div>
+                <div class="akila-breadcrumb">
+                    <a href="{{ route('dashboard') }}">Dashboard</a>
+                    <span class="sep">&rsaquo;</span>
+                    <span class="active">Kuesioner Tracer Saya</span>
+                </div>
+                <h1 class="mb-1 h4 fw-bold">Laporan Hasil Tracer Study</h1>
+                <p class="mb-0 text-muted small">Data historis kontribusi alumni untuk pemetaan karir dan akreditasi program studi</p>
+            </div>
+
+            <div class="flex-wrap gap-2 akila-header-actions d-flex">
+                <a href="{{ route('dashboard') }}" class="btn-akila-outline">
+                    <i class="fa fa-arrow-left"></i> Dashboard
+                </a>
+                <a href="{{ route('alumni.evaluasi-atasan') }}" class="btn-akila-outline">
+                    <i class="fa fa-building"></i> Evaluasi Atasan
+                </a>
+                <a href="{{ route('profile.cv') }}" class="btn-akila-outline">
+                    <i class="fa fa-file-alt"></i> Cetak CV ATS
+                </a>
+                <a href="{{ route('new-tracer.edit') }}" class="btn-akila-dark">
+                    <i class="fa fa-edit"></i> Edit Data Tracer
+                </a>
+            </div>
+        </div>
+
+        @if(session('success'))
+            <div class="ews-dashboard-alert is-safe mb-4">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa fa-check-circle fs-5"></i>
+                    <span class="fw-semibold">{{ session('success') }}</span>
+                </div>
+            </div>
+        @endif
+
+        {{-- Profile Summary Detail Card (Akila Style) --}}
+        <div class="mb-4 akila-detail-card">
+            <div class="akila-detail-top">
+                <div class="akila-detail-identity">
+                    <div class="akila-detail-icon fw-bold fs-4">{{ $initials ?: 'AL' }}</div>
                     <div>
-                        <nav aria-label="breadcrumb">
-                            <ol class="breadcrumb mb-2 small fw-medium">
-                                <li class="breadcrumb-item"><a class="text-decoration-none text-muted" href="{{ route('home') }}">Dashboard</a></li>
-                                <li class="breadcrumb-item active text-primary fw-semibold" aria-current="page">Detail Tracer Study</li>
-                            </ol>
-                        </nav>
-                        <div class="d-flex align-items-center gap-2">
-                            <h1 class="h3 fw-bold mb-0 text-dark">Laporan Hasil Tracer Study</h1>
-                            <span class="badge bg-success text-white px-3 py-2 rounded-pill shadow-sm" style="font-size: 0.8rem; font-weight: 600;">
-                                <i class="fas fa-check-circle me-1"></i> Terverifikasi
+                        <div class="akila-detail-title-row">
+                            <h2 class="akila-detail-title">{{ strtoupper($tracer->nama ?? '-') }}</h2>
+                            <span class="akila-status-dot-badge {{ $currentStatus['badge'] }}">
+                                <i class="fa {{ $currentStatus['icon'] }} me-1"></i> {{ $currentStatus['label'] }}
                             </span>
+                            <span class="akila-status-dot-badge st-green">Terverifikasi</span>
                         </div>
-                        <p class="text-muted mb-0 small mt-1">Data historis kontribusi alumni untuk pengembangan dan akreditasi universitas</p>
+                        <div class="mt-1 text-muted small">
+                            NIM: <strong>{{ $tracer->nim ?? '-' }}</strong> &bull;
+                            {{ $prodiLabel }} &bull;
+                            Angkatan / Lulus: <strong>{{ $tracer->tahun_lulus ?? '-' }}</strong>
+                        </div>
                     </div>
-                    <div class="d-flex gap-2">
-                        <a href="{{ route('home') }}" class="btn btn-outline-secondary rounded-pill px-4 fw-semibold">
-                            <i class="fas fa-arrow-left me-2"></i>Kembali
-                        </a>
-                        <a href="{{ route('new-tracer.edit') }}" class="btn btn-primary rounded-pill px-4 fw-semibold shadow-sm">
-                            <i class="fas fa-edit me-2"></i>Edit Data
-                        </a>
+                </div>
+            </div>
+
+            <div class="akila-meta-grid student-meta-grid">
+                <div class="akila-meta-box">
+                    <div class="akila-meta-label">Program Studi</div>
+                    <div class="akila-meta-value">{{ $prodiLabel }}</div>
+                </div>
+                <div class="akila-meta-box">
+                    <div class="akila-meta-label">Tahun Lulus</div>
+                    <div class="akila-meta-value">{{ $tracer->tahun_lulus ?? '-' }}</div>
+                </div>
+                <div class="akila-meta-box">
+                    <div class="akila-meta-label">Tanggal Pengisian</div>
+                    <div class="akila-meta-value">
+                        {{ $tracer->created_at ? $tracer->created_at->timezone('Asia/Jakarta')->format('d M Y, H:i') . ' WIB' : '-' }}
                     </div>
+                </div>
+                <div class="akila-meta-box">
+                    <div class="akila-meta-label">Terakhir Diperbarui</div>
+                    <div class="akila-meta-value">
+                        {{ $tracer->updated_at ? $tracer->updated_at->timezone('Asia/Jakarta')->format('d M Y, H:i') . ' WIB' : '-' }}
+                    </div>
+                </div>
+                <div class="akila-meta-box">
+                    <div class="akila-meta-label">Status Kuesioner</div>
+                    <div class="akila-meta-value text-success"><i class="fa fa-check-circle me-1"></i> Selesai</div>
                 </div>
             </div>
         </div>
 
-        <div class="container py-4">
-            <div class="row g-4">
-                
-                <!-- MAIN CONTENT (LEFT COLUMN) -->
-                <div class="col-lg-8">
-                    <!-- HEADER PROFILE CARD -->
-                    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 position-relative">
-                        <div class="card-body p-0">
-                            <div class="p-4 bg-primary text-white position-relative" style="background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%) !important;">
-                                <div class="row align-items-center g-3">
-                                    <div class="col-auto">
-                                        <div class="rounded-circle bg-white text-primary fw-bold d-flex align-items-center justify-content-center shadow" style="width: 70px; height: 70px; font-size: 1.75rem;">
-                                            {{ strtoupper(substr($tracer->nama, 0, 2)) }}
-                                        </div>
-                                    </div>
-                                    <div class="col">
-                                        <div class="d-flex align-items-center gap-2 mb-1">
-                                            <h3 class="mb-0 text-white fw-bold h4">{{ $tracer->nama }}</h3>
-                                        </div>
-                                        <div class="text-white-50 small">
-                                            <i class="fas fa-id-card me-1"></i> NIM: <strong>{{ $tracer->nim ?? '-' }}</strong> &bull; 
-                                            <i class="fas fa-graduation-cap me-1"></i> Angkatan: <strong>{{ $tracer->tahun_lulus ?? '-' }}</strong>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-auto">
-                                        <span class="badge bg-white text-dark px-3 py-2 rounded-pill fw-bold shadow-sm">
-                                            @php
-                                                $status_labels = [
-                                                    'bekerja_full' => '💼 Bekerja Full Time',
-                                                    'belum_bekerja' => '⏳ Belum Bekerja',
-                                                    'wirausaha' => '🚀 Wiraswasta / Entrepreneur',
-                                                    'lanjutstudy' => '🎓 Lanjut Studi',
-                                                    'tidak' => '🔍 Mencari Kerja'
-                                                ];
-                                            @endphp
-                                            {{ $status_labels[$tracer->status_pekerjaan] ?? strtoupper($tracer->status_pekerjaan) }}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <!-- QUICK METRICS BAR -->
-                            <div class="bg-light p-3 border-top">
-                                <div class="row text-center g-2">
-                                    <div class="col-4 border-end">
-                                        <div class="text-muted xsmall fw-bold">PROGRAM STUDI</div>
-                                        <div class="fw-bold text-dark text-truncate">{{ ucwords(str_replace('_', ' ', $tracer->prodi)) ?? '-' }}</div>
-                                    </div>
-                                    <div class="col-4 border-end">
-                                        <div class="text-muted xsmall fw-bold">TAHUN LULUS</div>
-                                        <div class="fw-bold text-dark">{{ $tracer->tahun_lulus ?? '-' }}</div>
-                                    </div>
-                                    <div class="col-4">
-                                        <div class="text-muted xsmall fw-bold">STATUS KUISIONER</div>
-                                        <div class="fw-bold text-success"><i class="fas fa-check-circle me-1"></i>Selesai</div>
-                                    </div>
+        {{-- Tabbed Details Card (Akila Tabs) --}}
+        <div class="akila-tabs-card">
+            <ul class="px-3 pt-2 nav nav-tabs akila-tabs-nav student-tabs-nav" id="tracerDetailTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="akila-tab-btn active" id="tab-identitas" data-bs-toggle="tab" data-bs-target="#pane-identitas" type="button" role="tab">
+                        <i class="fa fa-address-card me-1"></i> Identitas &amp; Kontak
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="akila-tab-btn" id="tab-karir" data-bs-toggle="tab" data-bs-target="#pane-karir" type="button" role="tab">
+                        <i class="fa fa-briefcase me-1"></i> Karir &amp; Studi Lanjut
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="akila-tab-btn" id="tab-kompetensi" data-bs-toggle="tab" data-bs-target="#pane-kompetensi" type="button" role="tab">
+                        <i class="fa fa-chart-bar me-1"></i> Kompetensi &amp; Evaluasi
+                    </button>
+                </li>
+            </ul>
+
+            <div class="p-3 p-md-4 tab-content">
+                {{-- TAB 1: IDENTITAS & KONTAK --}}
+                <div class="tab-pane fade show active" id="pane-identitas" role="tabpanel">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <div class="gap-3 p-3 akila-meta-box d-flex align-items-center">
+                                <div class="shortcut-icon blue"><i class="fa fa-envelope"></i></div>
+                                <div class="overflow-hidden" style="min-width: 0;">
+                                    <div class="akila-meta-label">Email Aktif</div>
+                                    <div class="akila-meta-value text-truncate">{{ $tracer->email ?? '-' }}</div>
                                 </div>
                             </div>
                         </div>
+
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <div class="gap-3 p-3 akila-meta-box d-flex align-items-center">
+                                <div class="shortcut-icon emerald"><i class="fab fa-whatsapp"></i></div>
+                                <div style="min-width: 0;">
+                                    <div class="akila-meta-label">WhatsApp / HP</div>
+                                    <div class="akila-meta-value">{{ $tracer->no_hp ?? '-' }}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <div class="gap-3 p-3 akila-meta-box d-flex align-items-center">
+                                <div class="shortcut-icon rose"><i class="fa fa-map-marker-alt"></i></div>
+                                <div style="min-width: 0;">
+                                    <div class="akila-meta-label">Alamat Domisili</div>
+                                    <div class="akila-meta-value">{{ $tracer->alamat ?? '-' }}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if(!empty($tracer->saran))
+                            <div class="col-12">
+                                <div class="mb-0 ews-dashboard-alert is-medium">
+                                    <div>
+                                        <div class="mb-1 small fw-bold"><i class="fa fa-comment-dots me-1"></i> Saran untuk Program Studi</div>
+                                        <div class="small">{{ $tracer->saran }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
                     </div>
+                </div>
 
-                    <!-- DATA PRIBADI & KONTAK -->
-                    <div class="card border-0 shadow-sm rounded-4 mb-4">
-                        <div class="card-header bg-white border-0 pt-4 px-4 pb-2">
-                            <h5 class="fw-bold text-dark mb-0 d-flex align-items-center">
-                                <div class="bg-primary bg-opacity-10 p-2 rounded-3 text-primary me-2 d-inline-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
-                                    <i class="fas fa-user-circle text-primary fs-5"></i>
-                                </div>
-                                Informasi Kontak & Domisili
-                            </h5>
+                {{-- TAB 2: KARIR / WIRAUSAHA / STUDI LANJUT / PENCARIAN KERJA --}}
+                <div class="tab-pane fade" id="pane-karir" role="tabpanel">
+                    @if($tracer->status_pekerjaan === 'bekerja_full' && $tracer->pekerjaan)
+                        @php $p = $tracer->pekerjaan; @endphp
+                        <h5 class="mb-3 fw-bold"><i class="fa fa-briefcase text-success me-2"></i>Detail Pekerjaan Saat Ini</h5>
+                        <div class="mb-4 row g-3">
+                            <div class="col-12 col-sm-6 col-xl-4"><div class="akila-meta-box"><div class="akila-meta-label">Perusahaan / Instansi</div><div class="akila-meta-value">{{ $p->nama_perusahaan ?? '-' }}</div></div></div>
+                            <div class="col-12 col-sm-6 col-xl-4"><div class="akila-meta-box"><div class="akila-meta-label">Jabatan / Posisi</div><div class="akila-meta-value">{{ $p->jabatan ?? '-' }}</div></div></div>
+                            <div class="col-12 col-sm-6 col-xl-4"><div class="akila-meta-box"><div class="akila-meta-label">Skala / Tingkat Usaha</div><div class="akila-meta-value">{{ ucfirst(str_replace('_', ' ', $p->tingkat_usaha_level ?? '-')) }}</div></div></div>
+                            <div class="col-12 col-sm-6 col-xl-4"><div class="akila-meta-box"><div class="akila-meta-label">Pendapatan per Bulan</div><div class="akila-meta-value">Rp {{ number_format($p->pendapatan ?? 0, 0, ',', '.') }}</div></div></div>
+                            <div class="col-12 col-sm-6 col-xl-4"><div class="akila-meta-box"><div class="akila-meta-label">Masa Tunggu Kerja</div><div class="akila-meta-value">{{ $p->bulan_kerja ?? '-' }} Bulan</div></div></div>
+                            <div class="col-12 col-sm-6 col-xl-4"><div class="akila-meta-box"><div class="akila-meta-label">Lokasi Kerja</div><div class="akila-meta-value">{{ collect([$p->kota, $p->provinsi])->filter()->join(', ') ?: ($p->alamat_pekerjaan ?? '-') }}</div></div></div>
+                            <div class="col-12 col-md-6"><div class="akila-meta-box"><div class="akila-meta-label">Hubungan Bidang Studi</div><div class="akila-meta-value">{{ ucfirst(str_replace('_', ' ', $p->hubungan_studi_pekerjaan ?? '-')) }}</div></div></div>
+                            <div class="col-12 col-md-6"><div class="akila-meta-box"><div class="akila-meta-label">Kesesuaian Tingkat Pendidikan</div><div class="akila-meta-value">{{ ucfirst(str_replace('_', ' ', $p->pendidikan_sesuai_pekerjaan ?? '-')) }}</div></div></div>
                         </div>
-                        <div class="card-body p-4 pt-2">
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <div class="p-3 border rounded-3 bg-light bg-opacity-50 d-flex align-items-center gap-3">
-                                        <div class="bg-primary text-white rounded-3 p-2 d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; flex-shrink: 0;">
-                                            <i class="fas fa-envelope fs-5"></i>
-                                        </div>
-                                        <div>
-                                            <div class="text-muted xsmall fw-bold mb-1">Email Aktif</div>
-                                            <div class="fw-semibold text-dark">{{ $tracer->email ?? '-' }}</div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="p-3 border rounded-3 bg-light bg-opacity-50 d-flex align-items-center gap-3">
-                                        <div class="bg-success text-white rounded-3 p-2 d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; flex-shrink: 0;">
-                                            <i class="fab fa-whatsapp fs-5"></i>
-                                        </div>
-                                        <div>
-                                            <div class="text-muted xsmall fw-bold mb-1">WhatsApp / HP</div>
-                                            <div class="fw-semibold text-dark">{{ $tracer->no_hp ?? '-' }}</div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-12">
-                                    <div class="p-3 border rounded-3 bg-light bg-opacity-50 d-flex align-items-center gap-3">
-                                        <div class="bg-danger text-white rounded-3 p-2 d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; flex-shrink: 0;">
-                                            <i class="fas fa-map-marker-alt fs-5"></i>
-                                        </div>
-                                        <div>
-                                            <div class="text-muted xsmall fw-bold mb-1">Alamat Domisili</div>
-                                            <div class="fw-semibold text-dark">{{ $tracer->alamat ?? '-' }}</div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                    @elseif($tracer->status_pekerjaan === 'wirausaha' && $tracer->wirausaha)
+                        @php $w = $tracer->wirausaha; @endphp
+                        <h5 class="mb-3 fw-bold"><i class="fa fa-store text-warning me-2"></i>Detail Wirausaha / Usaha Mandiri</h5>
+                        <div class="mb-4 row g-3">
+                            <div class="col-12 col-sm-6 col-xl-4"><div class="akila-meta-box"><div class="akila-meta-label">Nama Usaha</div><div class="akila-meta-value">{{ $w->nama_usaha ?? '-' }}</div></div></div>
+                            <div class="col-12 col-sm-6 col-xl-4"><div class="akila-meta-box"><div class="akila-meta-label">Posisi / Peran</div><div class="akila-meta-value">{{ $w->posisi_usaha ?? '-' }}</div></div></div>
+                            <div class="col-12 col-sm-6 col-xl-4"><div class="akila-meta-box"><div class="akila-meta-label">Tingkat Usaha</div><div class="akila-meta-value">{{ ucfirst(str_replace('_', ' ', $w->tingkat_usaha_level ?? '-')) }}</div></div></div>
+                            <div class="col-12 col-sm-6 col-xl-4"><div class="akila-meta-box"><div class="akila-meta-label">Pendapatan Usaha</div><div class="akila-meta-value">Rp {{ number_format($w->pendapatan_usaha ?? 0, 0, ',', '.') }}</div></div></div>
+                            <div class="col-12 col-xl-8"><div class="akila-meta-box"><div class="akila-meta-label">Alamat Usaha</div><div class="akila-meta-value">{{ $w->alamat_usaha ?? '-' }}</div></div></div>
                         </div>
-                    </div>
-
-                    <!-- KARIR / PEKERJAAN SECTION -->
-                    @if ($tracer->status_pekerjaan === 'bekerja_full' && $tracer->pekerjaan)
-                        <div class="card border-0 shadow-sm rounded-4 mb-4 border-start border-4 border-primary">
-                            <div class="card-header bg-white border-0 pt-4 px-4 pb-2 d-flex justify-content-between align-items-center">
-                                <h5 class="fw-bold text-dark mb-0 d-flex align-items-center">
-                                    <span class="bg-primary bg-opacity-10 p-2 rounded-3 text-primary me-2">
-                                        <i class="fas fa-briefcase"></i>
-                                    </span>
-                                    Pengalaman Pekerjaan Utama
-                                </h5>
-                                <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-2 fw-semibold">Bekerja</span>
-                            </div>
-                            <div class="card-body p-4 pt-2">
-                                <div class="p-3 bg-primary bg-opacity-10 rounded-3 mb-3 border border-primary border-opacity-10">
-                                    <div class="row align-items-center">
-                                        <div class="col-md-6 mb-2 mb-md-0">
-                                            <div class="text-muted xsmall fw-bold">PERUSAHAAN / INSTANSI</div>
-                                            <div class="fw-bold fs-5 text-primary">{{ $tracer->pekerjaan->nama_perusahaan ?? '-' }}</div>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <div class="text-muted xsmall fw-bold">JABATAN / POSISI</div>
-                                            <div class="fw-bold fs-5 text-dark">{{ $tracer->pekerjaan->jabatan ?? '-' }}</div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="row g-3">
-                                    <div class="col-md-4">
-                                        <div class="p-2 border rounded-3 text-center">
-                                            <div class="text-muted xsmall fw-bold">Waktu Tunggu Kerja</div>
-                                            <div class="fw-bold text-dark mt-1">{{ $tracer->pekerjaan->mendapatkan_pekerjaan === '<=6bulan' ? '≤ 6 Bulan' : '> 6 Bulan' }}</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="p-2 border rounded-3 text-center">
-                                            <div class="text-muted xsmall fw-bold">Kisaran Pendapatan</div>
-                                            <div class="fw-bold text-success mt-1">{{ $tracer->pekerjaan->pendapatan ? 'Rp ' . number_format($tracer->pekerjaan->pendapatan, 0, ',', '.') : '-' }}</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="p-2 border rounded-3 text-center">
-                                            <div class="text-muted xsmall fw-bold">Kesesuaian Bidang</div>
-                                            <div class="fw-bold text-primary mt-1">
-                                                @php
-                                                    $hubungan_labels = [
-                                                        'sangat_erat' => 'Sangat Erat', 'erat' => 'Erat', 'cukup_erat' => 'Cukup Erat', 'kurang_erat' => 'Kurang Erat', 'tidak_erat' => 'Tidak Erat'
-                                                    ];
-                                                @endphp
-                                                {{ $hubungan_labels[$tracer->pekerjaan->hubungan_studi_pekerjaan] ?? '-' }}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- DATA ATASAN -->
-                                @if($tracer->pekerjaan->nama_atasan || $tracer->pekerjaan->wa_atasan)
-                                    <div class="mt-4 pt-3 border-top">
-                                        <h6 class="fw-bold text-muted small text-uppercase mb-3"><i class="fas fa-user-tie me-1"></i> Informasi Atasan Langsung</h6>
-                                        <div class="row g-2">
-                                            <div class="col-md-6">
-                                                <small class="text-muted">Nama Atasan:</small>
-                                                <div class="fw-semibold">{{ $tracer->pekerjaan->nama_atasan ?? '-' }} ({{ $tracer->pekerjaan->jabatan_atasan ?? '-' }})</div>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <small class="text-muted">Kontak Atasan:</small>
-                                                <div class="fw-semibold">{{ $tracer->pekerjaan->wa_atasan ?? $tracer->pekerjaan->email_atasan ?? '-' }}</div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                @endif
-                            </div>
-                        </div>
-                    @elseif ($tracer->status_pekerjaan === 'wirausaha' && $tracer->wirausaha)
-                        <!-- WIRAUSAHA SECTION -->
-                        <div class="card border-0 shadow-sm rounded-4 mb-4 border-start border-4 border-warning">
-                            <div class="card-header bg-white border-0 pt-4 px-4 pb-2 d-flex justify-content-between align-items-center">
-                                <h5 class="fw-bold text-dark mb-0 d-flex align-items-center">
-                                    <span class="bg-warning bg-opacity-10 p-2 rounded-3 text-warning me-2">
-                                        <i class="fas fa-rocket"></i>
-                                    </span>
-                                    Usaha Mandiri / Business
-                                </h5>
-                                <span class="badge bg-warning bg-opacity-10 text-warning rounded-pill px-3 py-2 fw-semibold">Wirausaha</span>
-                            </div>
-                            <div class="card-body p-4 pt-2">
-                                <div class="p-3 bg-warning bg-opacity-10 rounded-3 mb-3 border border-warning border-opacity-10">
-                                    <div class="text-muted xsmall fw-bold">NAMA USAHA / BISNIS</div>
-                                    <div class="fw-bold fs-4 text-dark">{{ $tracer->wirausaha->nama_usaha ?? '-' }}</div>
-                                </div>
-                                <div class="row g-3">
-                                    <div class="col-md-6">
-                                        <div class="p-3 border rounded-3">
-                                            <div class="text-muted xsmall fw-bold">POSISI / PERAN</div>
-                                            <div class="fw-bold text-dark">{{ ucfirst($tracer->wirausaha->posisi_usaha) ?? '-' }}</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="p-3 border rounded-3">
-                                            <div class="text-muted xsmall fw-bold">OMZET / OMSET PER BULAN</div>
-                                            <div class="fw-bold text-success">{{ $tracer->wirausaha->pendapatan_usaha ? 'Rp ' . number_format($tracer->wirausaha->pendapatan_usaha, 0, ',', '.') : '-' }}</div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                    @elseif($tracer->status_pekerjaan === 'lanjutstudy' && $tracer->pendidikan)
+                        @php $edu = $tracer->pendidikan; @endphp
+                        <h5 class="mb-3 fw-bold"><i class="fa fa-graduation-cap text-primary me-2"></i>Detail Pendidikan Lanjut</h5>
+                        <div class="mb-4 row g-3">
+                            <div class="col-12 col-md-6"><div class="akila-meta-box"><div class="akila-meta-label">Perguruan Tinggi / Universitas</div><div class="akila-meta-value">{{ $edu->universitas ?? '-' }}</div></div></div>
+                            <div class="col-12 col-md-6"><div class="akila-meta-box"><div class="akila-meta-label">Program Studi Lanjut</div><div class="akila-meta-value">{{ $edu->program_studi ?? '-' }}</div></div></div>
+                            <div class="col-12 col-sm-6 col-xl-4"><div class="akila-meta-box"><div class="akila-meta-label">Sumber Biaya Studi</div><div class="akila-meta-value">{{ ucfirst(str_replace('_', ' ', $edu->sumber_biaya ?? '-')) }}</div></div></div>
+                            <div class="col-12 col-sm-6 col-xl-4"><div class="akila-meta-box"><div class="akila-meta-label">Tanggal Masuk</div><div class="akila-meta-value">{{ $edu->tanggal_masuk ? $edu->tanggal_masuk->format('d M Y') : '-' }}</div></div></div>
+                            <div class="col-12 col-sm-6 col-xl-4"><div class="akila-meta-box"><div class="akila-meta-label">Lokasi Universitas</div><div class="akila-meta-value">{{ $edu->lokasi_universitas ?? '-' }}</div></div></div>
                         </div>
                     @endif
 
-                    <!-- KOMPETENSI SECTION -->
-                    @if ($tracer->kompetensi)
-                        <div class="card border-0 shadow-sm rounded-4 mb-4">
-                            <div class="card-header bg-white border-0 pt-4 px-4 pb-2">
-                                <h5 class="fw-bold text-dark mb-0 d-flex align-items-center">
-                                    <span class="bg-info bg-opacity-10 p-2 rounded-3 text-info me-2">
-                                        <i class="fas fa-chart-bar"></i>
-                                    </span>
-                                    Evaluasi Kompetensi Alumni
-                                </h5>
+                    @if($tracer->pencarianKerja)
+                        @php $pk = $tracer->pencarianKerja; @endphp
+                        <h6 class="mb-3 fw-bold text-muted text-uppercase small">Riwayat Pencarian Kerja</h6>
+                        <div class="row g-3">
+                            <div class="col-12 col-sm-6 col-lg-3"><div class="akila-meta-box"><div class="akila-meta-label">Waktu Mulai Mencari</div><div class="akila-meta-value">{{ ucfirst(str_replace('_', ' ', $pk->waktu_cari_kerja ?? '-')) }}</div></div></div>
+                            <div class="col-12 col-sm-6 col-lg-3"><div class="akila-meta-box"><div class="akila-meta-label">Lamaran Dikirim</div><div class="akila-meta-value">{{ $pk->jumlah_perusahaan_lamar ?? 0 }} Perusahaan</div></div></div>
+                            <div class="col-12 col-sm-6 col-lg-3"><div class="akila-meta-box"><div class="akila-meta-label">Merespons Lamaran</div><div class="akila-meta-value">{{ $pk->jumlah_perusahaan_respon ?? 0 }} Perusahaan</div></div></div>
+                            <div class="col-12 col-sm-6 col-lg-3"><div class="akila-meta-box"><div class="akila-meta-label">Undangan Wawancara</div><div class="akila-meta-value">{{ $pk->jumlah_perusahaan_wawancara ?? 0 }} Kali</div></div></div>
+                        </div>
+                    @endif
+
+                    @if(!$tracer->pekerjaan && !$tracer->wirausaha && !$tracer->pendidikan && !$tracer->pencarianKerja)
+                        <div class="py-4 text-center text-muted">
+                            <i class="mb-2 fa fa-info-circle fs-3 d-block"></i>
+                            Belum ada detail tambahan untuk status karir ini. Klik <strong>Edit Data Tracer</strong> jika ingin memperbarui.
+                        </div>
+                    @endif
+                </div>
+
+                {{-- TAB 3: KOMPETENSI & EVALUASI PEMBELAJARAN --}}
+                <div class="tab-pane fade" id="pane-kompetensi" role="tabpanel">
+                    @if(!$tracer->kompetensi && !$tracer->evaluasiPendidikan)
+                        <div class="py-5 text-center">
+                            <div class="mx-auto mb-3 shortcut-icon blue" style="width: 56px; height: 56px; font-size: 1.4rem;">
+                                <i class="fa fa-chart-bar"></i>
                             </div>
-                            <div class="card-body p-4 pt-2">
-                                <div class="table-responsive border rounded-3">
-                                    <table class="table table-hover align-middle mb-0">
-                                        <thead class="table-light">
+                            <h5 class="fw-bold mb-1">Data Kompetensi &amp; Evaluasi Belum Tersedia</h5>
+                            <p class="text-muted small mb-3">
+                                Data kompetensi lulusan atau evaluasi metode pembelajaran belum tersimpan pada riwayat tracer Anda.
+                            </p>
+                            <a href="{{ route('new-tracer.edit') }}" class="btn-akila-dark">
+                                <i class="fa fa-edit"></i> Lengkapi di Perbarui Data
+                            </a>
+                        </div>
+                    @else
+                        @if($tracer->kompetensi)
+                            @php
+                                $komp = $tracer->kompetensi;
+                                $kompItems = [
+                                    ['Etika', $komp->etika_awal, $komp->etika_sekarang],
+                                    ['Keahlian Bidang Ilmu', $komp->keahlian_awal, $komp->keahlian_sekarang],
+                                    ['Bahasa Inggris', $komp->bahasa_inggris_awal, $komp->bahasa_inggris_sekarang],
+                                    ['Teknologi Informasi', $komp->teknologi_awal, $komp->teknologi_sekarang],
+                                    ['Kerja Sama Tim', $komp->kerjasama_awal, $komp->kerjasama_sekarang],
+                                    ['Komunikasi', $komp->komunikasi_awal, $komp->komunikasi_sekarang],
+                                    ['Pengembangan Diri', $komp->pengembangan_awal, $komp->pengembangan_sekarang],
+                                ];
+                            @endphp
+                            <h5 class="mb-3 fw-bold">Perbandingan Kompetensi Lulusan</h5>
+                            <div class="mb-4 table-responsive">
+                                <table class="table mb-0 align-middle table-bordered student-detail-table">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Aspek Kompetensi</th>
+                                            <th>Saat Lulus (Point A)</th>
+                                            <th>Saat Ini di Dunia Kerja / Studi (Point B)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($kompItems as [$aspect, $awal, $skrg])
                                             <tr>
-                                                <th class="ps-3">Aspek Kompetensi</th>
-                                                <th class="text-center">Saat Lulus</th>
-                                                <th class="text-center">Saat Ini</th>
+                                                <td class="fw-semibold">{{ $aspect }}</td>
+                                                <td>{{ $formatRating($awal) }}</td>
+                                                <td class="fw-semibold text-primary">{{ $formatRating($skrg) }}</td>
                                             </tr>
-                                        </thead>
-                                        <tbody>
-                                            @php
-                                                $kompetensi_rows = [
-                                                    ['Etika & Profesionalisme', 'etika_awal', 'etika_sekarang'],
-                                                    ['Keahlian Bidang Ilmu', 'keahlian_awal', 'keahlian_sekarang'],
-                                                    ['Bahasa Inggris', 'bahasa_inggris_awal', 'bahasa_inggris_sekarang'],
-                                                    ['Teknologi Informasi', 'teknologi_awal', 'teknologi_sekarang'],
-                                                    ['Kerjasama Tim', 'kerjasama_awal', 'kerjasama_sekarang'],
-                                                    ['Komunikasi', 'komunikasi_awal', 'komunikasi_sekarang'],
-                                                    ['Pengembangan Diri', 'pengembangan_awal', 'pengembangan_sekarang']
-                                                ];
-
-                                                function formatRating($val) {
-                                                    if (!$val) return '-';
-                                                    if (is_numeric($val)) {
-                                                        $n = (int)$val;
-                                                        $badgeClass = $n >= 4 ? 'bg-success' : ($n >= 3 ? 'bg-primary' : 'bg-warning');
-                                                        return '<span class="badge '.$badgeClass.' px-2 py-1">Skala '.$n.'</span>';
-                                                    }
-                                                    return '<span class="badge bg-secondary px-2 py-1">'.ucwords(str_replace('_', ' ', $val)).'</span>';
-                                                }
-                                            @endphp
-                                            @foreach($kompetensi_rows as $row)
-                                                <tr>
-                                                    <td class="ps-3 fw-medium text-dark">{{ $row[0] }}</td>
-                                                    <td class="text-center">{!! formatRating($tracer->kompetensi->{$row[1]} ?? null) !!}</td>
-                                                    <td class="text-center">{!! formatRating($tracer->kompetensi->{$row[2]} ?? null) !!}</td>
-                                                </tr>
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                </div>
+                                        @endforeach
+                                    </tbody>
+                                </table>
                             </div>
-                        </div>
+                        @else
+                            <div class="ews-dashboard-alert mb-4">
+                                <span class="small">Data penilaian kompetensi belum dilengkapi.</span>
+                                <a href="{{ route('new-tracer.edit') }}" class="btn btn-sm btn-primary">Lengkapi Sekarang</a>
+                            </div>
+                        @endif
+
+                        @if($tracer->evaluasiPendidikan)
+                            @php $ev = $tracer->evaluasiPendidikan; @endphp
+                            <h5 class="mb-3 fw-bold">Evaluasi Penekanan Metode Pembelajaran</h5>
+                            <div class="row g-3">
+                                @foreach([
+                                    'Perkuliahan' => $ev->perkuliahan,
+                                    'Praktikum' => $ev->praktikum,
+                                    'Demonstrasi' => $ev->demonstrasi,
+                                    'Partisipasi Riset' => $ev->riset,
+                                    'Magang' => $ev->magang,
+                                    'Kerja Lapangan' => $ev->kerja_lapangan,
+                                    'Diskusi' => $ev->diskusi,
+                                ] as $metode => $nilai)
+                                    <div class="col-12 col-sm-6 col-lg-3">
+                                        <div class="akila-meta-box">
+                                            <div class="akila-meta-label">{{ $metode }}</div>
+                                            <div class="akila-meta-value">{{ $formatRating($nilai) }}</div>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @else
+                            <div class="ews-dashboard-alert mb-0">
+                                <span class="small">Data evaluasi metode pembelajaran belum dilengkapi.</span>
+                                <a href="{{ route('new-tracer.edit') }}" class="btn btn-sm btn-primary">Lengkapi Sekarang</a>
+                            </div>
+                        @endif
                     @endif
                 </div>
-
-                <!-- RIGHT SIDEBAR (SUMMARY & AUDIT TRAIL) -->
-                <div class="col-lg-4">
-                    <!-- AUDIT TRAIL CARD -->
-                    <div class="card border-0 shadow-sm rounded-4 mb-4">
-                        <div class="card-header bg-white border-0 pt-4 px-4 pb-2">
-                            <h6 class="fw-bold text-dark mb-0 d-flex align-items-center">
-                                <i class="fas fa-history text-primary me-2 fs-5"></i> Riwayat Pengisian
-                            </h6>
-                        </div>
-                        <div class="card-body p-4 pt-2">
-                            <div class="d-flex align-items-center mb-3 p-2 rounded-3 bg-light">
-                                <div class="bg-primary text-white p-2 rounded-3 me-3 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px; flex-shrink: 0;">
-                                    <i class="fas fa-calendar-plus"></i>
-                                </div>
-                                <div>
-                                    <div class="text-muted xsmall fw-bold">PERTAMA KALI DISIMPAN</div>
-                                    <div class="fw-semibold text-dark small">{{ $tracer->created_at ? $tracer->created_at->format('d F Y, H:i') . ' WIB' : '-' }}</div>
-                                </div>
-                            </div>
-                            <div class="d-flex align-items-center p-2 rounded-3 bg-light">
-                                <div class="bg-info text-white p-2 rounded-3 me-3 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px; flex-shrink: 0;">
-                                    <i class="fas fa-sync-alt"></i>
-                                </div>
-                                <div>
-                                    <div class="text-muted xsmall fw-bold">TERAKHIR DIPERBARUI</div>
-                                    <div class="fw-semibold text-dark small">{{ $tracer->updated_at ? $tracer->updated_at->format('d F Y, H:i') . ' WIB' : '-' }}</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- SARAN CARD -->
-                    @if ($tracer->saran)
-                        <div class="card border-0 shadow-sm rounded-4 mb-4 bg-light">
-                            <div class="card-body p-4">
-                                <h6 class="fw-bold text-dark mb-2 d-flex align-items-center">
-                                    <i class="fas fa-comment-dots text-primary me-2"></i> Saran Untuk Kampus
-                                </h6>
-                                <p class="mb-0 text-secondary small fst-italic border-start border-3 border-primary ps-3 py-1">
-                                    "{{ $tracer->saran }}"
-                                </p>
-                            </div>
-                        </div>
-                    @endif
-
-                    <!-- FOOTER KAMPUS CARD -->
-                    <div class="card border-0 shadow-sm rounded-4 bg-white text-center p-4">
-                        <div class="mb-2">
-                            <img src="{{ asset('assets/media/favicons/logo.png') }}" class="img-fluid" style="width: 50px;" alt="Logo Kampus">
-                        </div>
-                        <h6 class="fw-bold text-dark mb-1">Universitas Harkat Negeri</h6>
-                        <p class="text-muted xsmall mb-0">Tracer Study & Alumni Center System</p>
-                    </div>
-                </div>
-
             </div>
         </div>
-    </main>
-
-    <style>
-        body {
-            background-color: #f1f5f9;
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        }
-
-        #main-container {
-            background: #f1f5f9;
-        }
-
-        #main-container > .bg-white.border-bottom {
-            background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%) !important;
-            border-color: #e2e8f0 !important;
-        }
-
-        #main-container .card {
-            border: 1px solid #e2e8f0 !important;
-            border-radius: 1rem !important;
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.045) !important;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        #main-container .card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 14px 30px rgba(15, 23, 42, 0.08) !important;
-        }
-
-        #main-container .card-header {
-            border-radius: 1rem 1rem 0 0;
-        }
-
-        #main-container .bg-light {
-            background-color: #f8fafc !important;
-        }
-
-        #main-container .table thead th {
-            color: #475569;
-            font-size: 0.78rem;
-            font-weight: 700;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-        }
-
-        #main-container .table tbody tr:last-child td {
-            border-bottom: 0;
-        }
-
-        .xsmall {
-            font-size: 0.7rem;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-        }
-
-        @media (max-width: 575.98px) {
-            #main-container .container {
-                padding-left: 1rem;
-                padding-right: 1rem;
-            }
-
-            #main-container h1 {
-                font-size: 1.35rem;
-            }
-
-            #main-container .d-flex.gap-2 > .btn {
-                flex: 1;
-                padding-left: 0.75rem !important;
-                padding-right: 0.75rem !important;
-            }
-        }
-    </style>
+    </div>
+</main>
 @endsection

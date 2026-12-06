@@ -96,7 +96,11 @@ class TracerStudyController extends Controller
             return redirect()->route('new-tracer.index')->withErrors(['error' => 'Anda belum mengisi tracer study']);
         }
 
-        return view('alumni.tracer.study.edit-kuesioner', compact('alumni', 'tracer'));
+        $latestPrediction = \App\Models\HistoryPrediksi::where('idAlumni', $alumni->id)
+            ->latest()
+            ->first();
+
+        return view('alumni.tracer.study.edit-kuesioner', compact('alumni', 'tracer', 'latestPrediction'));
     }
 
     /**
@@ -118,7 +122,9 @@ class TracerStudyController extends Controller
             // Update menggunakan service
             $updatedTracer = $this->tracerStudyService->updateTracerStudy($id, $validated);
 
-            return redirect()->route('home')->with('success', 'Data tracer study berhasil diperbarui!');
+            return redirect()
+                ->route($tracer->alumni_id ? 'new-tracer.show' : 'dashboard', $tracer->alumni_id ?: [])
+                ->with('success', 'Data tracer study berhasil diperbarui!');
         } catch (\Exception $e) {
             Log::error('Error updating tracer study: ' . $e->getMessage(), [
                 'user_id' => auth()->id(),

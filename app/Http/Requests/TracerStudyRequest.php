@@ -45,8 +45,10 @@ class TracerStudyRequest extends FormRequest
 
             // Detail Pekerjaan (conditional)
             'mendapatkan_pekerjaan' => ['nullable', 'string', Rule::in(['<=6bulan', '>6bulan'])],
+            'bulan_kerja' => ['nullable', 'integer', 'min:0'],
             'bulan_kerja_kurang6' => ['nullable', 'integer', 'min:0', 'max:6'],
             'bulan_kerja_lebih6' => ['nullable', 'numeric', 'min:7'],
+            'pendapatan' => ['nullable', 'numeric', 'min:0'],
             'pendapatan_kurang6' => ['nullable', 'numeric', 'min:0'],
             'pendapatan_lebih6' => ['nullable', 'numeric', 'min:0'],
             'nama_perusahaan' => ['nullable', 'string', 'max:255'],

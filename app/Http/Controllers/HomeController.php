@@ -9,10 +9,11 @@ use Illuminate\Support\Facades\DB;
 use App\Models\TracerStudy;
 use App\Models\TracerPengguna;
 use App\Services\OaseClient;
+use App\Services\AdminDashboardService;
 
 class HomeController extends Controller
 {
-    public function index(OaseClient $oase)
+    public function index(OaseClient $oase, AdminDashboardService $dashboard)
     {
         // 1) Tahun akademik (cache 1 jam)
         $tahunAkademikList = $oase->getTahunAkademikList();
@@ -41,22 +42,19 @@ class HomeController extends Controller
             $countAlumni = $this->getAlumniCount();
             $statistikAlumni = $this->getStatistikBekerja();
 
-            $countQuestioner = TracerPengguna::count();
-            $countQuestionerCompleted = TracerPengguna::where('status_pengisian', 'completed')->count();
-
-            return view('admin.admin-dashboard', compact(
-                'countMahasiswa',
-                'countAlumni',
-                'statistikAlumni',
-                'tahun',
-                'alumniData',
-                'kuisonerData',
-                'tahunAkademikList',
-                'selectedTA',
-                'countQuestioner',
-                'countQuestionerCompleted'
-                // ,'countDosen'
-            ));
+            return view('admin.admin-dashboard', [
+                'countMahasiswa' => $countMahasiswa,
+                'countAlumni' => $countAlumni,
+                'statistikAlumni' => $statistikAlumni,
+                'tahun' => $tahun,
+                'alumniData' => $alumniData,
+                'kuisonerData' => $kuisonerData,
+                'selectedTA' => $selectedTA,
+                'tracer' => $dashboard->tracerSummary($countAlumni),
+                'supervisor' => $dashboard->supervisorSummary(),
+                'risk' => $dashboard->academicRiskSummary(),
+                'career' => $dashboard->careerSummary(),
+            ]);
         }
 
         // Alumni / Mahasiswa
@@ -75,7 +73,13 @@ class HomeController extends Controller
         $lamaranCount = $alumni
             ? \App\Models\JobApplication::where('alumni_id', $alumni->id)->count()
             : 0;
-        $activeLokerCount = \App\Models\JobVacancy::where('status', 'active')->count();
+        $activeLokerCount = \App\Models\JobVacancy::whereIn('status', ['approved', 'active'])->count();
+        $latestRisk = $alumni
+            ? \App\Models\StudentRiskAssessment::with('reviewer')
+                ->where('alumni_id', $alumni->id)
+                ->latest('updated_at')
+                ->first()
+            : null;
 
         return view('alumni.main', compact(
             'tahun',
@@ -88,7 +92,8 @@ class HomeController extends Controller
             'existingTracer',
             'tracerPengguna',
             'lamaranCount',
-            'activeLokerCount'
+            'activeLokerCount',
+            'latestRisk'
         ));
     }
 

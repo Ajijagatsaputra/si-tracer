@@ -311,8 +311,8 @@ class TracerStudyService
         TracerPekerjaan::create([
             'tracer_study_id' => $tracerStudyId,
             'mendapatkan_pekerjaan' => $data['mendapatkan_pekerjaan'] ?? null,
-            'bulan_kerja' => $data['bulan_kerja_kurang6'] ?? $data['bulan_kerja_lebih6'] ?? null,
-            'pendapatan' => $data['pendapatan_kurang6'] ?? $data['pendapatan_lebih6'] ?? null,
+            'bulan_kerja' => $data['bulan_kerja_kurang6'] ?? $data['bulan_kerja_lebih6'] ?? $data['bulan_kerja'] ?? null,
+            'pendapatan' => $data['pendapatan_kurang6'] ?? $data['pendapatan_lebih6'] ?? $data['pendapatan'] ?? null,
             'nama_perusahaan' => $data['nama_perusahaan'] ?? null,
             'jabatan' => $data['jabatan'] ?? null,
             'alamat_pekerjaan' => $data['alamat_pekerjaan'] ?? null,
@@ -448,53 +448,40 @@ class TracerStudyService
             \Log::info('TracerStudyService - Updating main data:', $updateData);
             $tracerStudy->update($updateData);
 
-            // 2. Update kompetensi (hanya untuk yang bekerja dan wiraswasta)
-            if (in_array($data['bekerja'], ['bekerja_full', 'wirausaha'])) {
-                $kompetensiData = [
-                    'etika_awal' => $data['etika_awal'] ?? null,
-                    'keahlian_awal' => $data['keahlian_awal'] ?? null,
-                    'bahasa_inggris_awal' => $data['bahasa_inggris_awal'] ?? null,
-                    'teknologi_awal' => $data['teknologi_awal'] ?? null,
-                    'kerjasama_awal' => $data['kerjasama_awal'] ?? null,
-                    'komunikasi_awal' => $data['komunikasi_awal'] ?? null,
-                    'pengembangan_awal' => $data['pengembangan_awal'] ?? null,
-                    'etika_sekarang' => $data['etika_sekarang'] ?? null,
-                    'keahlian_sekarang' => $data['keahlian_sekarang'] ?? null,
-                    'bahasa_inggris_sekarang' => $data['bahasa_inggris_sekarang'] ?? null,
-                    'teknologi_sekarang' => $data['teknologi_sekarang'] ?? null,
-                    'kerjasama_sekarang' => $data['kerjasama_sekarang'] ?? null,
-                    'komunikasi_sekarang' => $data['komunikasi_sekarang'] ?? null,
-                    'pengembangan_sekarang' => $data['pengembangan_sekarang'] ?? null,
-                ];
-
+            // 2. Update kompetensi (berlaku untuk semua status alumni)
+            $kompetensiFields = [
+                'etika_awal', 'keahlian_awal', 'bahasa_inggris_awal', 'teknologi_awal',
+                'kerjasama_awal', 'komunikasi_awal', 'pengembangan_awal',
+                'etika_sekarang', 'keahlian_sekarang', 'bahasa_inggris_sekarang', 'teknologi_sekarang',
+                'kerjasama_sekarang', 'komunikasi_sekarang', 'pengembangan_sekarang',
+            ];
+            $hasKompetensiInput = collect($kompetensiFields)->contains(fn ($f) => !empty($data[$f]));
+            if ($hasKompetensiInput) {
+                $kompetensiData = [];
+                foreach ($kompetensiFields as $field) {
+                    $kompetensiData[$field] = $data[$field] ?? null;
+                }
                 $tracerStudy->kompetensi()->updateOrCreate(
                     ['tracer_study_id' => $tracerStudy->id],
                     $kompetensiData
                 );
-            } else {
-                // Hapus data kompetensi jika bukan status bekerja/wiraswasta
-                $tracerStudy->kompetensi()->delete();
             }
 
-            // 3. Update evaluasi pendidikan (hanya untuk yang bekerja dan wiraswasta)
-            if (in_array($data['bekerja'], ['bekerja_full', 'wirausaha'])) {
-                $evaluasiData = [
-                    'perkuliahan' => $data['perkuliahan'] ?? null,
-                    'praktikum' => $data['praktikum'] ?? null,
-                    'demonstrasi' => $data['demonstrasi'] ?? null,
-                    'riset' => $data['riset'] ?? null,
-                    'magang' => $data['magang'] ?? null,
-                    'kerja_lapangan' => $data['kerja_lapangan'] ?? null,
-                    'diskusi' => $data['diskusi'] ?? null,
-                ];
-
+            // 3. Update evaluasi pendidikan (berlaku untuk semua status alumni)
+            $evaluasiFields = [
+                'perkuliahan', 'praktikum', 'demonstrasi', 'riset',
+                'magang', 'kerja_lapangan', 'diskusi',
+            ];
+            $hasEvaluasiInput = collect($evaluasiFields)->contains(fn ($f) => !empty($data[$f]));
+            if ($hasEvaluasiInput) {
+                $evaluasiData = [];
+                foreach ($evaluasiFields as $field) {
+                    $evaluasiData[$field] = $data[$field] ?? null;
+                }
                 $tracerStudy->evaluasiPendidikan()->updateOrCreate(
                     ['tracer_study_id' => $tracerStudy->id],
                     $evaluasiData
                 );
-            } else {
-                // Hapus data evaluasi pendidikan jika bukan status bekerja/wiraswasta
-                $tracerStudy->evaluasiPendidikan()->delete();
             }
 
             // 4. Hapus detail yang tidak sesuai dengan status baru
@@ -575,16 +562,6 @@ class TracerStudyService
 
         // Untuk status 'tidak', biarkan semua field pencarian kerja (tidak perlu cleanup)
         // Karena status 'tidak' memang menggunakan semua field pencarian kerja
-
-        // Hapus kompetensi jika bukan status bekerja/wiraswasta
-        if (!in_array($newStatus, ['bekerja_full', 'wirausaha'])) {
-            $tracerStudy->kompetensi()->delete();
-        }
-
-        // Hapus evaluasi pendidikan jika bukan status bekerja/wiraswasta
-        if (!in_array($newStatus, ['bekerja_full', 'wirausaha'])) {
-            $tracerStudy->evaluasiPendidikan()->delete();
-        }
     }
 
     // Update methods untuk detail
@@ -592,8 +569,8 @@ class TracerStudyService
     {
         $pekerjaanData = [
             'mendapatkan_pekerjaan' => $data['mendapatkan_pekerjaan'] ?? null,
-            'bulan_kerja' => $data['bulan_kerja_kurang6'] ?? $data['bulan_kerja_lebih6'] ?? null,
-            'pendapatan' => $data['pendapatan_kurang6'] ?? $data['pendapatan_lebih6'] ?? null,
+            'bulan_kerja' => $data['bulan_kerja_kurang6'] ?? $data['bulan_kerja_lebih6'] ?? $data['bulan_kerja'] ?? null,
+            'pendapatan' => $data['pendapatan_kurang6'] ?? $data['pendapatan_lebih6'] ?? $data['pendapatan'] ?? null,
             'nama_perusahaan' => $data['nama_perusahaan'] ?? null,
             'jabatan' => $data['jabatan'] ?? null,
             'alamat_pekerjaan' => $data['alamat_pekerjaan'] ?? null,

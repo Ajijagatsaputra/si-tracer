@@ -1,714 +1,313 @@
 @extends('layouts.admin')
 
+@php
+    $statusLabels = [
+        'bekerja_full' => ['Bekerja', 'pill-low'],
+        'wirausaha' => ['Wirausaha', 'pill-medium'],
+        'lanjutstudy' => ['Lanjut Studi', 'pill-slate'],
+        'belum_bekerja' => ['Belum Bekerja', 'pill-slate'],
+        'tidak' => ['Mencari Kerja', 'pill-high'],
+    ];
+    $riskPill = ['HIGH' => ['Tinggi', 'pill-high'], 'MEDIUM' => ['Waspada', 'pill-medium'], 'LOW' => ['Aman', 'pill-low']];
+    $reviewLabel = ['PENDING' => 'Menunggu Tinjauan', 'REVIEWED' => 'Sudah Ditinjau', 'REFERRED' => 'Dirujuk DPA/Prodi', 'CLOSED' => 'Selesai'];
+    $riskTotal = max($risk['total'], 1);
+    $needsAction = $risk['pending_review'] + $risk['referred'] + $career['pending_loker'];
+    $careerItems = [
+        ['Bekerja', '#10b981'], ['Wirausaha', '#f59e0b'], ['Lanjut Studi', '#3b82f6'],
+        ['Belum Bekerja', '#ef4444'], ['Tidak Bekerja', '#64748b'],
+    ];
+    $chartLabels = array_column($careerItems, 0);
+    $chartColors = array_column($careerItems, 1);
+    $chartValues = array_map(fn ($c) => $statistikAlumni[$c[0]]['jumlah'] ?? 0, $careerItems);
+@endphp
+
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/admin-dashboard.css') }}?v=1">
+@endpush
+
 @section('content')
-    <div class="content content-full">
-        <!-- Hero Header Modern -->
-        <div class="mb-4 dashboard-hero">
-            <div class="row align-items-center g-3">
-                <div class="col-lg-7">
-                    <div class="gap-2 mb-2 d-flex align-items-center">
-                        <span class="badge hero-badge">
-                            <i class="fa fa-star text-warning me-1"></i> Tracer Study Portal
-                        </span>
-                        <span class="badge hero-badge-sub">
-                            T.A {{ $selectedTA ?? 'Aktif' }}
-                        </span>
-                    </div>
-                    <h1 class="mb-2 text-white h3 fw-bold">
-                        Selamat Datang, {{ Auth::user()->username }}! 👋
-                    </h1>
-                    <p class="mb-0 text-white-50 small">
-                        Pantau aktivitas penelusuran lulusan, respons survei pengguna, dan metrik keterserapan alumni secara real-time.
-                    </p>
+<div class="adm-shell">
+
+    {{-- 1. HERO --}}
+    <div class="adm-hero">
+        <div class="adm-hero-inner d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+            <div>
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <span class="adm-badge"><i class="fa fa-shield-alt"></i> Panel Admin Tracer Study</span>
+                    <span class="adm-badge">T.A {{ $selectedTA ?? 'Aktif' }}</span>
+                    @if($needsAction > 0)
+                        <span class="adm-badge warn"><i class="fa fa-bell"></i> {{ $needsAction }} item perlu ditindaklanjuti</span>
+                    @else
+                        <span class="adm-badge ok"><i class="fa fa-check-circle"></i> Semua tugas terkendali</span>
+                    @endif
                 </div>
-                <div class="col-lg-5 text-lg-end">
-                    <div class="flex-wrap gap-2 d-inline-flex align-items-center justify-content-lg-end">
-                        <div class="hero-chip">
-                            <i class="fa fa-calendar-alt text-warning"></i>
-                            <span>{{ now()->translatedFormat('l, d F Y') }}</span>
-                        </div>
-                        <div class="hero-chip">
-                            <i class="fa fa-clock text-info"></i>
-                            <span id="liveTime">{{ now()->format('H:i:s') }} WIB</span>
-                        </div>
-                    </div>
-                </div>
+                <h1 class="h3 fw-bold text-white mb-1">Selamat Datang, {{ Auth::user()->username }}</h1>
+                <p class="mb-0 small text-white-50">
+                    Pantau penelusuran alumni, evaluasi atasan, peringatan dini akademik, prediksi karir AI, dan bursa kerja dalam satu layar.
+                </p>
             </div>
-        </div>
-
-        <!-- 4 Top Metric Cards -->
-        @php
-            $totalTracer = array_sum(array_column($statistikAlumni, 'jumlah'));
-            $completionRate = $countAlumni > 0 ? round(($totalTracer / $countAlumni) * 100, 1) : 0;
-            $surveyRate = $countQuestioner > 0 ? round(($countQuestionerCompleted / $countQuestioner) * 100, 1) : 0;
-        @endphp
-
-        <div class="mb-4 row g-3">
-            {{-- Total Mahasiswa --}}
-            <div class="col-sm-6 col-xl-3">
-                <div class="metric-card metric-blue h-100">
-                    <div class="metric-card-body">
-                        <div class="mb-3 d-flex align-items-center justify-content-between">
-                            <div class="metric-icon">
-                                <i class="fa fa-user-graduate"></i>
-                            </div>
-                            <span class="metric-pill">Mahasiswa</span>
-                        </div>
-                        <div class="metric-value stat-counter">{{ $countMahasiswa }}</div>
-                        <div class="metric-label">Total Mahasiswa Terdaftar</div>
-                        <div class="metric-footer">
-                            <a href="{{ route('listmahasiswa') }}" class="metric-link">
-                                Kelola Data <i class="fa fa-arrow-right ms-1"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Total Alumni --}}
-            <div class="col-sm-6 col-xl-3">
-                <div class="metric-card metric-emerald h-100">
-                    <div class="metric-card-body">
-                        <div class="mb-3 d-flex align-items-center justify-content-between">
-                            <div class="metric-icon">
-                                <i class="fa fa-award"></i>
-                            </div>
-                            <span class="metric-pill">Alumni</span>
-                        </div>
-                        <div class="metric-value stat-counter">{{ $countAlumni }}</div>
-                        <div class="metric-label">Total Lulusan Terdata</div>
-                        <div class="metric-footer">
-                            <a href="{{ route('listalumni') }}" class="metric-link">
-                                Lihat Lulusan <i class="fa fa-arrow-right ms-1"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Tracer Kuesioner --}}
-            <div class="col-sm-6 col-xl-3">
-                <div class="metric-card metric-amber h-100">
-                    <div class="metric-card-body">
-                        <div class="mb-3 d-flex align-items-center justify-content-between">
-                            <div class="metric-icon">
-                                <i class="fa fa-file-signature"></i>
-                            </div>
-                            <span class="metric-pill">{{ $completionRate }}% Terisi</span>
-                        </div>
-                        <div class="metric-value stat-counter">{{ $totalTracer }}</div>
-                        <div class="metric-label">Responden Kuesioner Alumni</div>
-                        <div class="metric-footer">
-                            <a href="{{ route('listtraceralumni.index') }}" class="metric-link">
-                                Detail Tracer <i class="fa fa-arrow-right ms-1"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Survey Pengguna --}}
-            <div class="col-sm-6 col-xl-3">
-                <div class="metric-card metric-violet h-100">
-                    <div class="metric-card-body">
-                        <div class="mb-3 d-flex align-items-center justify-content-between">
-                            <div class="metric-icon">
-                                <i class="fa fa-university"></i>
-                            </div>
-                            <span class="metric-pill">{{ $surveyRate }}% Selesai</span>
-                        </div>
-                        <div class="metric-value stat-counter">{{ $countQuestionerCompleted }}</div>
-                        <div class="metric-label">Survei Pengguna Lulusan</div>
-                        <div class="metric-footer">
-                            <a href="{{ route('admin.supervisor-questionnaire.dashboard') }}" class="metric-link">
-                                Hasil Survei <i class="fa fa-arrow-right ms-1"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- Main Dashboard Visual Rows --}}
-        <div class="mb-4 row g-4">
-            {{-- Statistik Karir Alumni (Chart Utama + Status Badges) --}}
-            <div class="col-xl-8">
-                <div class="panel-card h-100">
-                    <div class="flex-wrap gap-2 panel-header d-flex align-items-center justify-content-between">
-                        <div class="gap-2 d-flex align-items-center">
-                            <div class="panel-icon bg-primary-soft text-primary">
-                                <i class="fa fa-chart-bar"></i>
-                            </div>
-                            <div>
-                                <h6 class="mb-0 fw-bold text-dark">Distribusi Karir & Keterserapan Alumni</h6>
-                                <span class="text-muted fs-xs">Status aktivitas lulusan berdasarkan data kuesioner tracer</span>
-                            </div>
-                        </div>
-                        <span class="px-2 py-1 border badge bg-light text-secondary fs-xs">
-                            <i class="fa fa-check-circle text-success me-1"></i> {{ $totalTracer }} Responden
-                        </span>
-                    </div>
-
-                    <div class="panel-body">
-                        <!-- Chart Canvas -->
-                        <div class="mb-4 chart-wrapper" style="height: 270px;">
-                            <canvas id="barChartAlumni"></canvas>
-                        </div>
-
-                        <!-- Status Mini Pill Grid -->
-                        <div class="pt-2 row g-2">
-                            @php
-                                $alumniStatsConfig = [
-                                    ['label' => 'Bekerja', 'key' => 'Bekerja', 'icon' => 'fa-briefcase', 'color' => '#10b981', 'bg' => '#ecfdf5'],
-                                    ['label' => 'Wirausaha', 'key' => 'Wirausaha', 'icon' => 'fa-shop', 'color' => '#f59e0b', 'bg' => '#fffbeb'],
-                                    ['label' => 'Lanjut Studi', 'key' => 'Lanjut Studi', 'icon' => 'fa-graduation-cap', 'color' => '#3b82f6', 'bg' => '#eff6ff'],
-                                    ['label' => 'Belum Bekerja', 'key' => 'Belum Bekerja', 'icon' => 'fa-clock', 'color' => '#ef4444', 'bg' => '#fef2f2'],
-                                    ['label' => 'Tidak Bekerja', 'key' => 'Tidak Bekerja', 'icon' => 'fa-user-slash', 'color' => '#6b7280', 'bg' => '#f9fafb']
-                                ];
-                            @endphp
-                            @foreach ($alumniStatsConfig as $conf)
-                                @php $statData = $statistikAlumni[$conf['key']] ?? ['jumlah' => 0, 'persen' => '0%']; @endphp
-                                <div class="col-6 col-sm-4 col-xl">
-                                    <div class="p-2 text-center border career-stat-card rounded-3" style="background-color: {{ $conf['bg'] }}; border-color: rgba(0,0,0,0.04) !important;">
-                                        <div class="gap-1 mb-1 d-flex align-items-center justify-content-center">
-                                            <i class="fa {{ $conf['icon'] }} fs-xs" style="color: {{ $conf['color'] }}"></i>
-                                            <span class="fs-xs fw-bold text-muted text-uppercase" style="font-size: 0.65rem;">{{ $conf['label'] }}</span>
-                                        </div>
-                                        <div class="mb-0 fs-4 fw-extrabold text-dark">{{ $statData['jumlah'] }}</div>
-                                        <div class="px-1 py-0 fs-xs fw-bold rounded-pill d-inline-block" style="color: {{ $conf['color'] }}; font-size: 0.68rem;">
-                                            {{ $statData['persen'] }}
-                                        </div>
-                                    </div>
-                                </div>
-                            @endforeach
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Kolom Kanan: Donut & KPI Target --}}
-            <div class="col-xl-4">
-                <div class="panel-card h-100 d-flex flex-column">
-                    <div class="panel-header d-flex align-items-center justify-content-between">
-                        <div class="gap-2 d-flex align-items-center">
-                            <div class="panel-icon bg-info-soft text-info">
-                                <i class="fa fa-chart-pie"></i>
-                            </div>
-                            <h6 class="mb-0 fw-bold text-dark">Rasio Partisipasi</h6>
-                        </div>
-                    </div>
-
-                    <div class="panel-body flex-grow-1 d-flex flex-column justify-content-between">
-                        <!-- Progress Card Tracer -->
-                        <div class="p-3 mb-3 kpi-widget rounded-3">
-                            <div class="mb-1 d-flex justify-content-between align-items-center">
-                                <span class="fw-bold fs-xs text-uppercase text-muted">Keterisian Tracer Alumni</span>
-                                <span class="text-white badge bg-success fw-bold">{{ $completionRate }}%</span>
-                            </div>
-                            <div class="mb-2 progress rounded-pill" style="height: 8px; background-color: #e2e8f0;">
-                                <div class="progress-bar progress-bar-striped progress-bar-animated bg-success rounded-pill"
-                                     style="width: {{ $completionRate }}%;"></div>
-                            </div>
-                            <div class="d-flex justify-content-between text-muted fs-xs">
-                                <span>{{ $totalTracer }} Mengisi</span>
-                                <span>Total {{ $countAlumni }} Alumni</span>
-                            </div>
-                        </div>
-
-                        <!-- Progress Card Pengguna -->
-                        <div class="p-3 mb-3 kpi-widget rounded-3">
-                            <div class="mb-1 d-flex justify-content-between align-items-center">
-                                <span class="fw-bold fs-xs text-uppercase text-muted">Survei Pengguna Lulusan</span>
-                                <span class="text-white badge bg-info fw-bold">{{ $surveyRate }}%</span>
-                            </div>
-                            <div class="mb-2 progress rounded-pill" style="height: 8px; background-color: #e2e8f0;">
-                                <div class="progress-bar progress-bar-striped progress-bar-animated bg-info rounded-pill"
-                                     style="width: {{ $surveyRate }}%;"></div>
-                            </div>
-                            <div class="d-flex justify-content-between text-muted fs-xs">
-                                <span>{{ $countQuestionerCompleted }} Selesai</span>
-                                <span>Total {{ $countQuestioner }} Mitra</span>
-                            </div>
-                        </div>
-
-                        <!-- Mini Timeline Chart -->
-                        <div class="pt-2 mt-2 border-top">
-                            <div class="mb-2 d-flex align-items-center justify-content-between">
-                                <span class="fs-xs fw-bold text-dark text-uppercase">Tren Lulusan (2021-2025)</span>
-                                <i class="fa fa-chart-line text-primary fs-xs"></i>
-                            </div>
-                            <div style="height: 110px;">
-                                <canvas id="lineChartAlumni"></canvas>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- Quick Shortcut Grid --}}
-        <div class="row g-3">
-            <div class="col-md-4">
-                <a href="{{ route('tracer.rekap') }}" class="shortcut-box">
-                    <div class="shortcut-icon bg-blue text-primary">
-                        <i class="fa fa-list-alt"></i>
-                    </div>
-                    <div>
-                        <div class="shortcut-title">Rekap Hasil Tracer</div>
-                        <div class="shortcut-desc">Analisis statistik lengkap & ekspor data kuesioner</div>
-                    </div>
-                    <i class="fa fa-chevron-right ms-auto text-muted fs-xs"></i>
-                </a>
-            </div>
-            <div class="col-md-4">
-                <a href="{{ route('admin.prediksi.index') }}" class="shortcut-box">
-                    <div class="shortcut-icon bg-violet text-purple">
-                        <i class="fa fa-magic"></i>
-                    </div>
-                    <div>
-                        <div class="shortcut-title">Prediksi & AI Tracer</div>
-                        <div class="shortcut-desc">Simulasi keselarasan karir dan rekomendasi AI</div>
-                    </div>
-                    <i class="fa fa-chevron-right ms-auto text-muted fs-xs"></i>
-                </a>
-            </div>
-            <div class="col-md-4">
-                <a href="{{ route('admin.curriculum-analysis.index') }}" class="shortcut-box">
-                    <div class="shortcut-icon bg-amber text-warning">
-                        <i class="fa fa-book-open"></i>
-                    </div>
-                    <div>
-                        <div class="shortcut-title">Analisis Kurikulum</div>
-                        <div class="shortcut-desc">Evaluasi relevansi kompetensi terhadap industri</div>
-                    </div>
-                    <i class="fa fa-chevron-right ms-auto text-muted fs-xs"></i>
-                </a>
+            <div class="adm-clock">
+                <div class="small text-white-50 fw-semibold">{{ now()->translatedFormat('l, d F Y') }}</div>
+                <div id="liveTime" class="fs-4 fw-bold font-monospace">{{ now()->format('H:i:s') }} WIB</div>
+                <div class="small text-white-50">Prodi Teknik Informatika</div>
             </div>
         </div>
     </div>
+
+    {{-- 2. ALERT PERINGATAN DINI --}}
+    @if($risk['high'] > 0 || $risk['pending_review'] > 0 || $risk['referred'] > 0)
+        <div class="adm-alert {{ $risk['high'] > 0 ? 'is-high' : '' }}">
+            <div class="d-flex align-items-center gap-2 small">
+                <i class="fa fa-exclamation-triangle fs-5"></i>
+                <span>
+                    <strong>Peringatan Dini Akademik:</strong>
+                    {{ $risk['high'] }} mahasiswa berpotensi tinggi DO,
+                    {{ $risk['pending_review'] }} menunggu tinjauan, dan
+                    {{ $risk['referred'] }} dirujuk ke DPA/Prodi.
+                </span>
+            </div>
+            <a href="{{ route('admin.prediksi.academic-risk.index') }}" class="btn btn-sm btn-dark fw-semibold rounded-3 px-3">
+                Tinjau Sekarang <i class="fa fa-arrow-right ms-1"></i>
+            </a>
+        </div>
+    @endif
+
+    {{-- 3. METRIK UTAMA --}}
+    <div class="adm-section-title">Ringkasan Data Master &amp; Tracer Study</div>
+    <div class="row g-3 mb-4">
+        @foreach([
+            ['route' => route('listmahasiswa'), 'label' => 'Total Mahasiswa', 'value' => $countMahasiswa, 'sub' => 'Data aktif dari SIAKAD (OASE)', 'icon' => 'fa-user-graduate', 'ic' => 'ic-blue'],
+            ['route' => route('listalumni'), 'label' => 'Total Alumni', 'value' => $countAlumni, 'sub' => 'Lulusan terdata di sistem', 'icon' => 'fa-award', 'ic' => 'ic-emerald'],
+            ['route' => route('listtraceralumni.index'), 'label' => 'Kuesioner Tracer', 'value' => $tracer['total'], 'sub' => "Partisipasi {$tracer['completion_rate']}% dari alumni", 'icon' => 'fa-clipboard-list', 'ic' => 'ic-amber'],
+            ['route' => route('admin.supervisor-questionnaire.index'), 'label' => 'Evaluasi Atasan', 'value' => "{$supervisor['completed']}/{$supervisor['total']}", 'sub' => "{$supervisor['rate']}% survei pengguna terisi", 'icon' => 'fa-building', 'ic' => 'ic-violet'],
+        ] as $m)
+            <div class="col-12 col-sm-6 col-xl-3">
+                <a href="{{ $m['route'] }}" class="adm-stat">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="adm-stat-label">{{ $m['label'] }}</div>
+                            <div class="adm-stat-value">{{ $m['value'] }}</div>
+                        </div>
+                        <span class="adm-icon {{ $m['ic'] }}"><i class="fa {{ $m['icon'] }}"></i></span>
+                    </div>
+                    <div class="adm-stat-sub">{{ $m['sub'] }}</div>
+                </a>
+            </div>
+        @endforeach
+    </div>
+
+    {{-- 4. PREDIKSI AI & BURSA KERJA --}}
+    <div class="adm-section-title">Prediksi &amp; AI &middot; Bursa Kerja</div>
+    <div class="row g-3 mb-4">
+        @foreach([
+            ['route' => route('admin.prediksi.academic-risk.index'), 'label' => 'Peringatan Dini DO', 'value' => $risk['total'], 'sub' => "{$risk['high']} tinggi • {$risk['medium']} waspada • {$risk['low']} aman", 'icon' => 'fa-exclamation-triangle', 'ic' => 'ic-rose'],
+            ['route' => route('admin.prediksi.data'), 'label' => 'Prediksi Karir AI', 'value' => $career['predictions'], 'sub' => 'Riwayat hasil prediksi karir alumni', 'icon' => 'fa-robot', 'ic' => 'ic-cyan'],
+            ['route' => route('admin.loker.index'), 'label' => 'Lowongan Aktif', 'value' => $career['active_loker'], 'sub' => "{$career['pending_loker']} lowongan menunggu moderasi", 'icon' => 'fa-briefcase', 'ic' => 'ic-emerald'],
+            ['route' => route('admin.loker.applications'), 'label' => 'Lamaran Masuk', 'value' => $career['applications'], 'sub' => "{$career['new_applications']} lamaran baru belum diproses", 'icon' => 'fa-file-signature', 'ic' => 'ic-slate'],
+        ] as $m)
+            <div class="col-12 col-sm-6 col-xl-3">
+                <a href="{{ $m['route'] }}" class="adm-stat">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="adm-stat-label">{{ $m['label'] }}</div>
+                            <div class="adm-stat-value">{{ $m['value'] }}</div>
+                        </div>
+                        <span class="adm-icon {{ $m['ic'] }}"><i class="fa {{ $m['icon'] }}"></i></span>
+                    </div>
+                    <div class="adm-stat-sub">{{ $m['sub'] }}</div>
+                </a>
+            </div>
+        @endforeach
+    </div>
+
+    {{-- 5. GRAFIK KARIR + TREN --}}
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-xl-8">
+            <div class="adm-panel">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h3 class="adm-panel-title">Distribusi Status Karir Alumni</h3>
+                        <div class="adm-panel-sub">Berdasarkan {{ $tracer['total'] }} responden tracer study</div>
+                    </div>
+                    <a href="{{ route('tracer.rekap') }}" class="btn btn-sm btn-alt-primary rounded-3">
+                        <i class="fa fa-table me-1"></i> Rekap Lengkap
+                    </a>
+                </div>
+                <div class="adm-chart mb-3"><canvas id="barChartAlumni"></canvas></div>
+                <div class="adm-career-grid">
+                    @foreach($careerItems as [$label, $color])
+                        @php $stat = $statistikAlumni[$label] ?? ['jumlah' => 0, 'persen' => '0%']; @endphp
+                        <div class="adm-career-item">
+                            <div class="small fw-semibold text-muted">{{ $label }}</div>
+                            <div class="fs-5 fw-bold" style="color: {{ $color }};">{{ $stat['jumlah'] }}</div>
+                            <div class="small text-muted">{{ $stat['persen'] }}</div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-4">
+            <div class="adm-panel d-flex flex-column">
+                <h3 class="adm-panel-title">Tren Lulusan vs Pengisian</h3>
+                <div class="adm-panel-sub mb-3">Tahun {{ $tahun[0] }} – {{ end($tahun) }}</div>
+                <div class="adm-chart sm mb-3"><canvas id="lineChartAlumni"></canvas></div>
+
+                <h3 class="adm-panel-title mt-auto mb-2" style="font-size: .88rem;">Sebaran Risiko Akademik</h3>
+                @foreach([['Tinggi', $risk['high'], '#ef4444'], ['Waspada', $risk['medium'], '#f59e0b'], ['Aman', $risk['low'], '#10b981']] as [$lbl, $val, $clr])
+                    <div class="adm-bar-row">
+                        <span class="lbl">{{ $lbl }}</span>
+                        <div class="adm-bar"><span style="width: {{ round($val / $riskTotal * 100) }}%; background: {{ $clr }};"></span></div>
+                        <strong>{{ $val }}</strong>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </div>
+
+    {{-- 6. AKTIVITAS: PERLU PERHATIAN + TRACER TERBARU --}}
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-lg-6">
+            <div class="adm-panel">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h3 class="adm-panel-title">Mahasiswa Perlu Perhatian</h3>
+                        <div class="adm-panel-sub">Risiko tinggi/waspada atau belum ditinjau</div>
+                    </div>
+                    <a href="{{ route('admin.prediksi.academic-risk.index') }}" class="small fw-semibold">Lihat semua</a>
+                </div>
+                @forelse($risk['attention'] as $item)
+                    <a href="{{ route('admin.prediksi.academic-risk.index') }}" class="adm-list-item">
+                        <div class="overflow-hidden">
+                            <div class="name text-truncate">{{ $item->alumni->nama_lengkap ?? 'Mahasiswa' }}</div>
+                            <div class="meta">NIM {{ $item->alumni->nim ?? '-' }} • {{ $reviewLabel[$item->review_status] ?? $item->review_status }}</div>
+                        </div>
+                        @php [$pl, $pc] = $riskPill[$item->risk_level] ?? [$item->risk_level, 'pill-slate']; @endphp
+                        <span class="adm-pill {{ $pc }}">{{ $pl }}</span>
+                    </a>
+                @empty
+                    <div class="adm-empty"><i class="fa fa-check-circle text-success me-1"></i> Tidak ada mahasiswa yang perlu tindak lanjut.</div>
+                @endforelse
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+            <div class="adm-panel">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h3 class="adm-panel-title">Pengisian Tracer Terbaru</h3>
+                        <div class="adm-panel-sub">5 kuesioner alumni yang terakhir diperbarui</div>
+                    </div>
+                    <a href="{{ route('listtraceralumni.index') }}" class="small fw-semibold">Lihat semua</a>
+                </div>
+                @forelse($tracer['recent'] as $t)
+                    <a href="{{ route('listtraceralumni.index') }}" class="adm-list-item">
+                        <div class="overflow-hidden">
+                            <div class="name text-truncate">{{ $t->nama ?? '-' }}</div>
+                            <div class="meta">NIM {{ $t->nim ?? '-' }} • {{ optional($t->updated_at)->diffForHumans() }}</div>
+                        </div>
+                        @php [$sl, $sc] = $statusLabels[$t->status_pekerjaan] ?? [ucfirst($t->status_pekerjaan ?? '-'), 'pill-slate']; @endphp
+                        <span class="adm-pill {{ $sc }}">{{ $sl }}</span>
+                    </a>
+                @empty
+                    <div class="adm-empty">Belum ada pengisian tracer study.</div>
+                @endforelse
+            </div>
+        </div>
+    </div>
+
+    {{-- 7. AKSES CEPAT --}}
+    <div class="adm-section-title">Akses Cepat Modul Admin</div>
+    <div class="row g-3">
+        @foreach([
+            [route('listmahasiswa'), 'fa-users', 'ic-blue', 'Data Mahasiswa', 'Kelola data mahasiswa aktif'],
+            [route('listalumni'), 'fa-user-graduate', 'ic-emerald', 'Data Alumni', 'Kelola akun & biodata lulusan'],
+            [route('listtraceralumni.index'), 'fa-clipboard-list', 'ic-amber', 'Tracer Alumni', 'Jawaban kuesioner tracer study'],
+            [route('admin.supervisor-questionnaire.index'), 'fa-building', 'ic-violet', 'Evaluasi Atasan', 'Survei kepuasan pengguna lulusan'],
+            [route('tracer.rekap'), 'fa-chart-pie', 'ic-cyan', 'Rekap Tracer', 'Rekapitulasi & ekspor laporan'],
+            [route('admin.prediksi.data'), 'fa-robot', 'ic-slate', 'Data Prediksi Karir', 'Hasil prediksi karir berbasis AI'],
+            [route('admin.prediksi.academic-risk.index'), 'fa-exclamation-triangle', 'ic-rose', 'Peringatan Dini Akademik', 'Impor transkrip & pembinaan DO'],
+            [route('admin.curriculum-analysis.index'), 'fa-book-open', 'ic-blue', 'Analisis Kurikulum', 'Rekomendasi kurikulum berbasis data'],
+            [route('admin.loker.index'), 'fa-briefcase', 'ic-emerald', 'Kelola Lowongan', 'Moderasi & publikasi loker'],
+            [route('admin.loker.applications'), 'fa-file-signature', 'ic-amber', 'Lamaran Masuk', 'Proses lamaran dari alumni'],
+        ] as [$href, $icon, $ic, $title, $desc])
+            <div class="col-12 col-sm-6 col-lg-4 col-xxl-3">
+                <a href="{{ $href }}" class="adm-shortcut">
+                    <span class="adm-icon {{ $ic }}"><i class="fa {{ $icon }}"></i></span>
+                    <div class="overflow-hidden">
+                        <div class="t">{{ $title }}</div>
+                        <div class="d text-truncate">{{ $desc }}</div>
+                    </div>
+                </a>
+            </div>
+        @endforeach
+    </div>
+</div>
 @endsection
 
 @section('scripts')
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            // Live clock updater
-            function updateClock() {
-                const now = new Date();
-                const hours = String(now.getHours()).padStart(2, '0');
-                const minutes = String(now.getMinutes()).padStart(2, '0');
-                const seconds = String(now.getSeconds()).padStart(2, '0');
-                const clockEl = document.getElementById('liveTime');
-                if (clockEl) clockEl.innerText = `${hours}:${minutes}:${seconds} WIB`;
+<script src="{{ asset('assets/js/plugins/chart.js/chart.min.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const clock = document.getElementById('liveTime');
+    setInterval(() => {
+        const n = new Date();
+        const pad = v => String(v).padStart(2, '0');
+        if (clock) clock.innerText = `${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())} WIB`;
+    }, 1000);
+
+    if (typeof Chart === 'undefined') return;
+    const isDark = document.getElementById('page-container')?.classList.contains('dark-mode');
+    const tickColor = isDark ? '#94a3b8' : '#64748b';
+    const gridColor = isDark ? 'rgba(148,163,184,0.15)' : 'rgba(226,232,240,0.8)';
+
+    const bar = document.getElementById('barChartAlumni');
+    if (bar) {
+        new Chart(bar, {
+            type: 'bar',
+            data: {
+                labels: @json($chartLabels),
+                datasets: [{
+                    data: @json($chartValues),
+                    backgroundColor: @json($chartColors),
+                    borderRadius: 10,
+                    barPercentage: 0.55,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, ticks: { precision: 0, color: tickColor }, grid: { color: gridColor } },
+                    x: { ticks: { color: tickColor, font: { weight: '600', size: 11 } }, grid: { display: false } }
+                }
             }
-            setInterval(updateClock, 1000);
-
-            // Counter Animation
-            $('.stat-counter').each(function () {
-                const $this = $(this);
-                const countTo = parseInt($this.text()) || 0;
-                $({ countNum: 0 }).animate({ countNum: countTo }, {
-                    duration: 1200,
-                    easing: 'swing',
-                    step: function () { $this.text(Math.floor(this.countNum)); },
-                    complete: function () { $this.text(this.countNum); }
-                });
-            });
-
-            // Bar Chart Styling
-            const ctxBar = document.getElementById('barChartAlumni').getContext('2d');
-
-            // Create nice gradients for bar
-            const gradBekerja = ctxBar.createLinearGradient(0, 0, 0, 240);
-            gradBekerja.addColorStop(0, '#10b981');
-            gradBekerja.addColorStop(1, '#059669');
-
-            const gradWirausaha = ctxBar.createLinearGradient(0, 0, 0, 240);
-            gradWirausaha.addColorStop(0, '#f59e0b');
-            gradWirausaha.addColorStop(1, '#d97706');
-
-            const gradStudi = ctxBar.createLinearGradient(0, 0, 0, 240);
-            gradStudi.addColorStop(0, '#3b82f6');
-            gradStudi.addColorStop(1, '#2563eb');
-
-            const gradBelum = ctxBar.createLinearGradient(0, 0, 0, 240);
-            gradBelum.addColorStop(0, '#ef4444');
-            gradBelum.addColorStop(1, '#dc2626');
-
-            const gradTidak = ctxBar.createLinearGradient(0, 0, 0, 240);
-            gradTidak.addColorStop(0, '#9ca3af');
-            gradTidak.addColorStop(1, '#6b7280');
-
-            new Chart(ctxBar, {
-                type: 'bar',
-                data: {
-                    labels: ['Bekerja', 'Wirausaha', 'Studi Lanjut', 'Belum Bekerja', 'Tidak Bekerja'],
-                    datasets: [{
-                        label: 'Jumlah Alumni',
-                        data: [
-                            {{ $statistikAlumni['Bekerja']['jumlah'] }},
-                            {{ $statistikAlumni['Wirausaha']['jumlah'] }},
-                            {{ $statistikAlumni['Lanjut Studi']['jumlah'] }},
-                            {{ $statistikAlumni['Belum Bekerja']['jumlah'] }},
-                            {{ $statistikAlumni['Tidak Bekerja']['jumlah'] }}
-                        ],
-                        backgroundColor: [
-                            gradBekerja,
-                            gradWirausaha,
-                            gradStudi,
-                            gradBelum,
-                            gradTidak
-                        ],
-                        borderRadius: 10,
-                        borderSkipped: false,
-                        barPercentage: 0.55
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            backgroundColor: '#0f172a',
-                            titleFont: { size: 13, family: 'Plus Jakarta Sans', weight: 'bold' },
-                            bodyFont: { size: 12, family: 'Plus Jakarta Sans' },
-                            padding: 10,
-                            cornerRadius: 8,
-                            displayColors: false,
-                            callbacks: {
-                                label: function(context) {
-                                    return ' ' + context.parsed.y + ' Alumni';
-                                }
-                            }
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            ticks: {
-                                precision: 0,
-                                font: { family: 'Plus Jakarta Sans', size: 11 },
-                                color: '#94a3b8'
-                            },
-                            grid: {
-                                color: 'rgba(226, 232, 240, 0.7)',
-                                drawBorder: false
-                            }
-                        },
-                        x: {
-                            ticks: {
-                                font: { family: 'Plus Jakarta Sans', size: 11, weight: '600' },
-                                color: '#475569'
-                            },
-                            grid: { display: false }
-                        }
-                    }
-                }
-            });
-
-            // Line Chart (Mini Timeline)
-            const ctxLine = document.getElementById('lineChartAlumni').getContext('2d');
-            const gradLine = ctxLine.createLinearGradient(0, 0, 0, 100);
-            gradLine.addColorStop(0, 'rgba(59, 130, 246, 0.25)');
-            gradLine.addColorStop(1, 'rgba(59, 130, 246, 0.0)');
-
-            new Chart(ctxLine, {
-                type: 'line',
-                data: {
-                    labels: {!! json_encode($tahun) !!},
-                    datasets: [{
-                        label: 'Lulusan',
-                        data: {!! json_encode($alumniData) !!},
-                        borderColor: '#3b82f6',
-                        borderWidth: 2.5,
-                        backgroundColor: gradLine,
-                        fill: true,
-                        tension: 0.35,
-                        pointBackgroundColor: '#ffffff',
-                        pointBorderColor: '#3b82f6',
-                        pointBorderWidth: 2,
-                        pointRadius: 3.5,
-                        pointHoverRadius: 5
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            backgroundColor: '#0f172a',
-                            padding: 8,
-                            cornerRadius: 6,
-                            displayColors: false
-                        }
-                    },
-                    scales: {
-                        x: {
-                            display: true,
-                            ticks: {
-                                font: { family: 'Plus Jakarta Sans', size: 10 },
-                                color: '#94a3b8'
-                            },
-                            grid: { display: false }
-                        },
-                        y: { display: false }
-                    }
-                }
-            });
         });
-    </script>
-@endsection
+    }
 
-@section('styles')
-    <style>
-        /* Hero Banner */
-        .dashboard-hero {
-            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #1e3a8a 100%);
-            border-radius: 1rem;
-            padding: 1.5rem 1.75rem;
-            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.2);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .dashboard-hero::after {
-            content: '';
-            position: absolute;
-            top: -50px;
-            right: -50px;
-            width: 200px;
-            height: 200px;
-            background: radial-gradient(circle, rgba(59, 130, 246, 0.2) 0%, rgba(255, 255, 255, 0) 70%);
-            border-radius: 50%;
-            pointer-events: none;
-        }
-
-        .hero-badge {
-            background: rgba(255, 255, 255, 0.12);
-            backdrop-filter: blur(8px);
-            color: #f8fafc;
-            font-size: 0.72rem;
-            font-weight: 600;
-            padding: 0.35rem 0.65rem;
-            border-radius: 2rem;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .hero-badge-sub {
-            background: rgba(59, 130, 246, 0.2);
-            color: #93c5fd;
-            font-size: 0.72rem;
-            font-weight: 600;
-            padding: 0.35rem 0.65rem;
-            border-radius: 2rem;
-            border: 1px solid rgba(59, 130, 246, 0.3);
-        }
-
-        .hero-chip {
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 2rem;
-            padding: 0.4rem 0.85rem;
-            color: #f1f5f9;
-            font-size: 0.75rem;
-            font-weight: 600;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            backdrop-filter: blur(8px);
-        }
-
-        /* Metric Cards */
-        .metric-card {
-            background: #ffffff;
-            border-radius: 0.875rem;
-            border: 1px solid #f1f5f9;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
-            position: relative;
-            overflow: hidden;
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .metric-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 12px 20px -5px rgba(15, 23, 42, 0.08);
-            border-color: #e2e8f0;
-        }
-
-        .metric-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 3px;
-        }
-
-        .metric-blue::before { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
-        .metric-emerald::before { background: linear-gradient(90deg, #10b981, #34d399); }
-        .metric-amber::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
-        .metric-violet::before { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
-
-        .metric-card-body {
-            padding: 1.25rem;
-        }
-
-        .metric-icon {
-            width: 42px;
-            height: 42px;
-            border-radius: 0.65rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.1rem;
-        }
-
-        .metric-blue .metric-icon { background: #eff6ff; color: #2563eb; }
-        .metric-emerald .metric-icon { background: #ecfdf5; color: #059669; }
-        .metric-amber .metric-icon { background: #fffbeb; color: #d97706; }
-        .metric-violet .metric-icon { background: #f5f3ff; color: #7c3aed; }
-
-        .metric-pill {
-            font-size: 0.7rem;
-            font-weight: 700;
-            padding: 0.25rem 0.6rem;
-            border-radius: 1rem;
-        }
-
-        .metric-blue .metric-pill { background: #eff6ff; color: #1d4ed8; }
-        .metric-emerald .metric-pill { background: #ecfdf5; color: #047857; }
-        .metric-amber .metric-pill { background: #fffbeb; color: #b45309; }
-        .metric-violet .metric-pill { background: #f5f3ff; color: #6d28d9; }
-
-        .metric-value {
-            font-size: 1.85rem;
-            font-weight: 800;
-            color: #0f172a;
-            line-height: 1.2;
-            margin-bottom: 0.25rem;
-        }
-
-        .metric-label {
-            font-size: 0.78rem;
-            color: #64748b;
-            font-weight: 500;
-            margin-bottom: 0.75rem;
-        }
-
-        .metric-footer {
-            border-top: 1px dashed #f1f5f9;
-            padding-top: 0.65rem;
-        }
-
-        .metric-link {
-            font-size: 0.75rem;
-            font-weight: 600;
-            color: #475569;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            transition: color 0.15s ease;
-        }
-
-        .metric-card:hover .metric-link {
-            color: #2563eb;
-        }
-
-        /* Panels */
-        .panel-card {
-            background: #ffffff;
-            border-radius: 0.875rem;
-            border: 1px solid #e2e8f0;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-            overflow: hidden;
-        }
-
-        .panel-header {
-            padding: 1rem 1.25rem;
-            border-bottom: 1px solid #f1f5f9;
-        }
-
-        .panel-body {
-            padding: 1.25rem;
-        }
-
-        .panel-icon {
-            width: 36px;
-            height: 36px;
-            border-radius: 0.5rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.95rem;
-        }
-
-        .bg-primary-soft { background: #eff6ff; }
-        .bg-info-soft { background: #f0fdf4; }
-
-        .career-stat-card {
-            transition: all 0.2s ease;
-        }
-        .career-stat-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
-        }
-
-        .kpi-widget {
-            background: #f8fafc;
-            border: 1px solid #edf2f7;
-        }
-
-        /* Shortcut boxes */
-        .shortcut-box {
-            background: #ffffff;
-            border-radius: 0.75rem;
-            border: 1px solid #e2e8f0;
-            padding: 1rem 1.15rem;
-            display: flex;
-            align-items: center;
-            gap: 0.85rem;
-            text-decoration: none;
-            color: inherit;
-            transition: all 0.2s ease;
-        }
-
-        .shortcut-box:hover {
-            border-color: #cbd5e1;
-            transform: translateY(-2px);
-            box-shadow: 0 6px 12px -2px rgba(15, 23, 42, 0.06);
-            color: inherit;
-        }
-
-        .shortcut-icon {
-            width: 40px;
-            height: 40px;
-            border-radius: 0.65rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.1rem;
-            flex-shrink: 0;
-        }
-
-        .shortcut-icon.bg-blue { background: #eff6ff; color: #2563eb; }
-        .shortcut-icon.bg-violet { background: #f5f3ff; color: #7c3aed; }
-        .shortcut-icon.bg-amber { background: #fffbeb; color: #d97706; }
-
-        .shortcut-title {
-            font-size: 0.84rem;
-            font-weight: 700;
-            color: #1e293b;
-        }
-
-        .shortcut-desc {
-            font-size: 0.72rem;
-            color: #64748b;
-        }
-
-        .fw-extrabold {
-            font-weight: 800;
-        }
-    </style>
+    const line = document.getElementById('lineChartAlumni');
+    if (line) {
+        new Chart(line, {
+            type: 'line',
+            data: {
+                labels: @json($tahun),
+                datasets: [
+                    { label: 'Lulusan', data: @json($alumniData), borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.15)', fill: true, tension: 0.35, pointRadius: 3 },
+                    { label: 'Mengisi Tracer', data: @json($kuisonerData), borderColor: '#10b981', backgroundColor: 'transparent', tension: 0.35, pointRadius: 3, borderDash: [5, 4] }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, color: tickColor, font: { size: 10 } } } },
+                scales: {
+                    x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } },
+                    y: { beginAtZero: true, ticks: { precision: 0, color: tickColor, font: { size: 10 } }, grid: { color: gridColor } }
+                }
+            }
+        });
+    }
+});
+</script>
 @endsection

@@ -1,449 +1,577 @@
 @extends('layout')
 
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/student-dashboard.css') }}?v=3">
+    <link rel="stylesheet" href="{{ asset('css/ai-career-widget.css') }}?v=1">
+@endpush
+
 @section('content')
-    <main id="main-container" class="main">
-        <!-- Premium Assets -->
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-        <link rel="stylesheet" href="{{ asset('css/tracer-wizard.css') }}">
-        <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+@php
+    $status = old('bekerja', $tracer->status_pekerjaan ?? 'bekerja_full');
+    $ratingOptions = [
+        'sangat_baik' => 'Sangat Baik (5)',
+        'baik'        => 'Baik (4)',
+        'cukup'       => 'Cukup (3)',
+        'kurang_baik' => 'Kurang Baik (2)',
+        'tidak_baik'  => 'Tidak Baik (1)',
+    ];
+    $kompAspek = [
+        'etika' => 'Etika &amp; Integritas',
+        'keahlian' => 'Keahlian Bidang Ilmu',
+        'bahasa_inggris' => 'Bahasa Inggris',
+        'teknologi' => 'Teknologi Informasi',
+        'kerjasama' => 'Kerja Sama Tim',
+        'komunikasi' => 'Komunikasi',
+        'pengembangan' => 'Pengembangan Diri',
+    ];
+    $evMetode = [
+        'perkuliahan' => 'Perkuliahan',
+        'praktikum' => 'Praktikum / Lab',
+        'demonstrasi' => 'Demonstrasi',
+        'riset' => 'Partisipasi Riset',
+        'magang' => 'Magang Industri',
+        'kerja_lapangan' => 'Kerja Lapangan',
+        'diskusi' => 'Diskusi Kelas',
+    ];
+@endphp
 
-        <div class="container py-4">
-            <div class="wizard-header animate-fade-in">
-                <i class="fas fa-edit fa-3x text-primary mb-3"></i>
-                <h1>Perbarui Tracer Study</h1>
-                <p>Pastikan data karir Anda selalu mutakhir untuk mendukung data alumni kami</p>
+<main id="main-container">
+    <div class="akila-page-wrap student-detail-shell">
+        {{-- Header & Actions --}}
+        <div class="gap-3 mb-4 d-flex flex-column flex-xl-row justify-content-between align-items-xl-center">
+            <div>
+                <div class="akila-breadcrumb">
+                    <a href="{{ route('dashboard') }}">Dashboard</a>
+                    <span class="sep">&rsaquo;</span>
+                    <a href="{{ route('new-tracer.show', $tracer->alumni_id ?? $tracer->id) }}">Kuesioner Saya</a>
+                    <span class="sep">&rsaquo;</span>
+                    <span class="active">Perbarui Data</span>
+                </div>
+                <h1 class="mb-1 h4 fw-bold">Perbarui Data Tracer Study</h1>
+                <p class="mb-0 text-muted small">Pastikan informasi karir, studi lanjut, kompetensi, dan evaluasi pembelajaran Anda selalu mutakhir.</p>
             </div>
 
-            <!-- Step Indicator -->
-            <div class="step-indicator animate-fade-in">
-                <div class="step-item active" data-step="1">1<span class="step-label">Identitas</span></div>
-                <div class="step-item" data-step="2">2<span class="step-label">Status</span></div>
-                <div class="step-item" data-step="3">3<span class="step-label">Karir</span></div>
-                <div class="step-item" data-step="4">4<span class="step-label">Pencarian</span></div>
-                <div class="step-item" data-step="5">5<span class="step-label">Kompetensi</span></div>
-                <div class="step-item" data-step="6">6<span class="step-label">Evaluasi</span></div>
+            <div class="flex-wrap gap-2 akila-header-actions d-flex">
+                <a href="{{ route('new-tracer.show', $tracer->alumni_id ?? $tracer->id) }}" class="btn-akila-outline">
+                    <i class="fa fa-eye"></i> Lihat Laporan
+                </a>
+                <a href="{{ route('dashboard') }}" class="btn-akila-outline">
+                    <i class="fa fa-arrow-left"></i> Dashboard
+                </a>
             </div>
+        </div>
 
-            @if ($errors->any())
-                <div
-                    class="alert alert-danger rounded-4 mb-4 animate-fade-in shadow-sm border-0 border-start border-4 border-danger">
-                    <div class="d-flex align-items-center">
-                        <div class="alert-icon-container me-3 bg-danger bg-opacity-10 p-2 rounded-3 text-danger">
-                            <i class="fas fa-exclamation-circle fa-lg"></i>
+        {{-- Validation Error Banner --}}
+        @if($errors->any())
+            <div class="mb-4 ews-dashboard-alert is-high">
+                <div>
+                    <div class="mb-1 fw-bold"><i class="fa fa-exclamation-circle me-1"></i> Periksa Kembali Isian Formulir</div>
+                    <ul class="mb-0 ps-3 small">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            </div>
+        @endif
+
+        {{-- Clickable 6-Step Akila Stepper --}}
+        <div class="akila-wizard-stepper" id="wizardStepper">
+            <button type="button" class="akila-step-btn active" data-step="1"><span class="akila-step-num">1</span><span class="akila-step-text">Identitas</span></button>
+            <button type="button" class="akila-step-btn" data-step="2"><span class="akila-step-num">2</span><span class="akila-step-text">Status</span></button>
+            <button type="button" class="akila-step-btn" data-step="3"><span class="akila-step-num">3</span><span class="akila-step-text">Karir / Studi</span></button>
+            <button type="button" class="akila-step-btn" data-step="4"><span class="akila-step-num">4</span><span class="akila-step-text">Pencarian</span></button>
+            <button type="button" class="akila-step-btn" data-step="5"><span class="akila-step-num">5</span><span class="akila-step-text">Kompetensi</span></button>
+            <button type="button" class="akila-step-btn" data-step="6"><span class="akila-step-num">6</span><span class="akila-step-text">Evaluasi &amp; AI</span></button>
+        </div>
+        <div class="akila-wizard-progress">
+            <div class="akila-wizard-progress-bar" id="wizardProgressBar" style="width: 16.6%;"></div>
+        </div>
+
+        {{-- Wizard Card --}}
+        <div class="akila-wizard-card">
+            <form id="alumniForm" action="{{ route('new-tracer.update', $tracer->id) }}" method="POST" novalidate>
+                @csrf
+                @method('PUT')
+
+                {{-- STEP 1: IDENTITAS --}}
+                <div class="akila-wizard-section active" data-step="1">
+                    <div class="pb-2 mb-4 border-bottom">
+                        <h4 class="mb-1 fw-bold"><i class="fa fa-user-edit text-primary me-2"></i>Identitas Alumni</h4>
+                        <div class="small text-muted">Data pribadi dan kontak aktif Anda</div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Nama Lengkap <span class="text-danger">*</span></label>
+                            <input type="text" name="nama" class="form-control" value="{{ old('nama', $tracer->nama) }}" required>
                         </div>
-                        <div>
-                            <h6 class="fw-bold mb-1 text-danger">Terjadi Kesalahan!</h6>
-                            <ul class="mb-0 small text-danger-emphasis">
-                                @foreach ($errors->all() as $error)
-                                    <li>{{ $error }}</li>
-                                @endforeach
-                            </ul>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Nomor WhatsApp / HP <span class="text-danger">*</span></label>
+                            <input type="text" name="no_hp" class="form-control" value="{{ old('no_hp', $tracer->no_hp) }}" required>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Email Aktif <span class="text-danger">*</span></label>
+                            <input type="email" name="email" class="form-control" value="{{ old('email', $tracer->email) }}" required>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Tahun Lulus <span class="text-danger">*</span></label>
+                            <select name="tahun_lulus" class="form-select" required>
+                                @for($y = date('Y'); $y >= 2010; $y--)
+                                    <option value="{{ $y }}" {{ old('tahun_lulus', $tracer->tahun_lulus) == $y ? 'selected' : '' }}>{{ $y }}</option>
+                                @endfor
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">NIM</label>
+                            <input type="text" name="nim" class="form-control" value="{{ old('nim', $tracer->nim) }}" readonly>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Program Studi</label>
+                            <input type="text" class="form-control" value="Teknik Informatika" readonly>
+                            <input type="hidden" name="prodi" value="{{ old('prodi', $tracer->prodi ?? 'teknik_informatika') }}">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Alamat Domisili Lengkap <span class="text-danger">*</span></label>
+                            <textarea name="alamat" class="form-control" rows="3" required>{{ old('alamat', $tracer->alamat) }}</textarea>
                         </div>
                     </div>
                 </div>
-            @endif
 
-            <div class="wizard-card animate-fade-in">
-                <form id="alumniForm" action="{{ route('new-tracer.update', $tracer->id) }}" method="POST">
-                    @csrf
-                    @method('PUT')
+                {{-- STEP 2: STATUS AKTIVITAS --}}
+                <div class="akila-wizard-section" data-step="2">
+                    <div class="pb-2 mb-4 border-bottom">
+                        <h4 class="mb-1 fw-bold"><i class="fa fa-briefcase text-primary me-2"></i>Status Aktivitas Saat Ini</h4>
+                        <div class="small text-muted">Pilih kondisi aktivitas atau pekerjaan utama Anda saat ini</div>
+                    </div>
+                    <div class="akila-status-grid">
+                        @foreach([
+                            ['val' => 'bekerja_full', 'title' => 'Bekerja', 'desc' => 'Karyawan full-time / part-time', 'icon' => 'fa-building text-success'],
+                            ['val' => 'wirausaha', 'title' => 'Wirausaha', 'desc' => 'Memiliki usaha / bisnis mandiri', 'icon' => 'fa-store text-warning'],
+                            ['val' => 'lanjutstudy', 'title' => 'Lanjut Studi', 'desc' => 'Melanjutkan pendidikan resmi (S2/S3/Profesi)', 'icon' => 'fa-graduation-cap text-primary'],
+                            ['val' => 'belum_bekerja', 'title' => 'Belum Bekerja (Memungkinkan)', 'desc' => 'Belum memungkinkan / sedang mempersiapkan diri', 'icon' => 'fa-clock text-secondary'],
+                            ['val' => 'tidak', 'title' => 'Tidak Bekerja / Mencari Kerja', 'desc' => 'Sedang aktif melamar pekerjaan baru', 'icon' => 'fa-search text-danger'],
+                        ] as $opt)
+                            <label class="akila-status-option {{ $status === $opt['val'] ? 'is-selected' : '' }}">
+                                <input type="radio" name="bekerja" value="{{ $opt['val'] }}" {{ $status === $opt['val'] ? 'checked' : '' }} required>
+                                <div class="shortcut-icon slate"><i class="fa {{ $opt['icon'] }}"></i></div>
+                                <div>
+                                    <div class="fw-bold">{{ $opt['title'] }}</div>
+                                    <div class="small text-muted">{{ $opt['desc'] }}</div>
+                                </div>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
 
-                    <!-- STEP 1: INFORMASI PRIBADI -->
-                    <div class="form-section active" data-step="1">
-                        <div class="section-header mb-4">
-                            <h3 class="fw-bold mb-0 text-primary"><i class="fas fa-user-edit me-2"></i> Identitas Alumni
-                            </h3>
-                            <p class="text-muted">Informasi data diri Anda saat ini</p>
-                        </div>
+                {{-- STEP 3: DETAIL KARIR / WIRAUSAHA / STUDI LANJUT --}}
+                <div class="akila-wizard-section" data-step="3">
+                    <div class="pb-2 mb-4 border-bottom">
+                        <h4 class="mb-1 fw-bold"><i class="fa fa-layer-group text-primary me-2"></i>Detail Karir / Pendidikan</h4>
+                        <div class="small text-muted">Menyesuaikan status aktivitas yang Anda pilih pada langkah sebelumnya</div>
+                    </div>
 
-                        <div class="row g-4">
-                            <div class="col-md-6">
-                                <label class="form-label">Nama Lengkap</label>
-                                <input type="text" name="nama" class="form-control @error('nama') is-invalid @enderror"
-                                    value="{{ old('nama', $tracer->nama) }}" required>
-                                @error('nama')
-                                <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    {{-- Panel Bekerja --}}
+                    <div id="working_details" class="step3-panel" style="display: none;">
+                        @php $p = $tracer->pekerjaan; @endphp
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">Nama Perusahaan / Instansi</label>
+                                <input type="text" name="nama_perusahaan" class="form-control" value="{{ old('nama_perusahaan', $p->nama_perusahaan ?? '') }}">
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Nomor WhatsApp</label>
-                                <input type="text" name="no_hp" class="form-control @error('no_hp') is-invalid @enderror"
-                                    value="{{ old('no_hp', $tracer->no_hp) }}" required>
-                                @error('no_hp')
-                                <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">Jabatan / Posisi</label>
+                                <input type="text" name="jabatan" class="form-control" value="{{ old('jabatan', $p->jabatan ?? '') }}">
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Alamat Email</label>
-                                <input type="email" name="email" class="form-control @error('email') is-invalid @enderror"
-                                    value="{{ old('email', $tracer->email) }}" required>
-                                @error('email')
-                                <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            <div class="col-12 col-md-4">
+                                <label class="form-label fw-semibold">Pendapatan per Bulan (Rp)</label>
+                                <input type="number" name="pendapatan" class="form-control" min="0" value="{{ old('pendapatan', $p->pendapatan ?? '') }}">
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Tahun Lulus</label>
-                                <select name="tahun_lulus" class="form-select @error('tahun_lulus') is-invalid @enderror"
-                                    required>
-                                    <option value="" disabled {{ old('tahun_lulus', $tracer->tahun_lulus) == '' ? 'selected' : '' }}>-- Pilih Tahun Lulus --</option>
-                                    @php
-                                        $currentYear = date('Y');
-                                        $selectedYear = old('tahun_lulus', $tracer->tahun_lulus);
-                                    @endphp
-                                    @for ($year = $currentYear; $year >= 2010; $year--)
-                                        <option value="{{ $year }}" {{ $selectedYear == $year ? 'selected' : '' }}>
-                                            {{ $year }}
-                                        </option>
-                                    @endfor
+                            <div class="col-12 col-md-4">
+                                <label class="form-label fw-semibold">Masa Tunggu Kerja (Bulan)</label>
+                                <input type="number" name="bulan_kerja" class="form-control" min="0" value="{{ old('bulan_kerja', $p->bulan_kerja ?? '') }}">
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label class="form-label fw-semibold">Tingkat Tempat Kerja</label>
+                                @php $lvlP = old('tingkat_usaha_level', $p->tingkat_usaha_level ?? 'nasional'); @endphp
+                                <select name="tingkat_usaha_level" class="form-select">
+                                    <option value="lokal" {{ $lvlP === 'lokal' ? 'selected' : '' }}>Lokal / Wilayah</option>
+                                    <option value="nasional" {{ $lvlP === 'nasional' ? 'selected' : '' }}>Nasional</option>
+                                    <option value="multinasional" {{ $lvlP === 'multinasional' ? 'selected' : '' }}>Multinasional / Internasional</option>
                                 </select>
-                                @error('tahun_lulus')
-                                <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label">NIM</label>
-                                <input type="text" name="nim"
-                                    class="form-control bg-light @error('nim') is-invalid @enderror"
-                                    value="{{ old('nim', $tracer->nim) }}" readonly>
-                                @error('nim')
-                                <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            <div class="col-12 col-md-4">
+                                <label class="form-label fw-semibold">Kota</label>
+                                <input type="text" name="kota" class="form-control" value="{{ old('kota', $p->kota ?? '') }}">
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Program Studi</label>
-                                <input type="text" name="prodi" class="form-control bg-light" value="Teknik Informatika"
-                                    readonly>
+                            <div class="col-12 col-md-4">
+                                <label class="form-label fw-semibold">Provinsi</label>
+                                <input type="text" name="provinsi" class="form-control" value="{{ old('provinsi', $p->provinsi ?? '') }}">
                             </div>
-                            <div class="col-md-12">
-                                <label class="form-label">Alamat Lengkap</label>
-                                <textarea name="alamat" class="form-control @error('alamat') is-invalid @enderror" rows="3"
-                                    required>{{ old('alamat', $tracer->alamat) }}</textarea>
-                                @error('alamat')
-                                <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            <div class="col-12 col-md-4">
+                                <label class="form-label fw-semibold">Hubungan Bidang Studi</label>
+                                @php $hub = old('hubungan_studi_pekerjaan', $p->hubungan_studi_pekerjaan ?? ''); @endphp
+                                <select name="hubungan_studi_pekerjaan" class="form-select">
+                                    <option value="">-- Pilih --</option>
+                                    @foreach(['sangat_erat' => 'Sangat Erat', 'erat' => 'Erat', 'cukup_erat' => 'Cukup Erat', 'kurang_erat' => 'Kurang Erat', 'tidak_erat' => 'Tidak Sama Sekali'] as $k => $lbl)
+                                        <option value="{{ $k }}" {{ $hub === $k ? 'selected' : '' }}>{{ $lbl }}</option>
+                                    @endforeach
+                                </select>
                             </div>
-                        </div>
-                    </div>
-
-                    <!-- STEP 2: STATUS PEKERJAAN -->
-                    <div class="form-section" data-step="2">
-                        <div class="section-header mb-4">
-                            <h3 class="fw-bold mb-0 text-primary"><i class="fas fa-briefcase me-2"></i> Status Aktivitas
-                            </h3>
-                            <p class="text-muted">Pilih status Anda yang paling terbaru</p>
-                        </div>
-
-                        <div class="custom-radio-group">
-                            @php $status = old('bekerja', $tracer->status_pekerjaan); @endphp
-                            <label class="custom-radio-item">
-                                <input type="radio" name="bekerja" value="bekerja_full" {{ $status == 'bekerja_full' ? 'checked' : '' }} required>
-                                <div class="radio-content">
-                                    <div class="radio-icon"><i class="fas fa-building"></i></div>
-                                    <div>
-                                        <h5 class="mb-0 fw-bold">Bekerja</h5><small class="text-muted">Karyawan Full-time /
-                                            Part-time</small>
-                                    </div>
-                                </div>
-                            </label>
-                            <label class="custom-radio-item">
-                                <input type="radio" name="bekerja" value="wirausaha" {{ $status == 'wirausaha' ? 'checked' : '' }}>
-                                <div class="radio-content">
-                                    <div class="radio-icon"><i class="fas fa-store"></i></div>
-                                    <div>
-                                        <h5 class="mb-0 fw-bold">Wirausaha</h5><small class="text-muted">Memiliki bisnis
-                                            mandiri</small>
-                                    </div>
-                                </div>
-                            </label>
-                            <label class="custom-radio-item">
-                                <input type="radio" name="bekerja" value="lanjutstudy" {{ $status == 'lanjutstudy' ? 'checked' : '' }}>
-                                <div class="radio-content">
-                                    <div class="radio-icon"><i class="fas fa-graduation-cap"></i></div>
-                                    <div>
-                                        <h5 class="mb-0 fw-bold">Studi Lanjut</h5><small class="text-muted">Melanjutkan
-                                            pendidikan resmi</small>
-                                    </div>
-                                </div>
-                            </label>
-                            <label class="custom-radio-item">
-                                <input type="radio" name="bekerja" value="tidak" {{ $status == 'tidak' ? 'checked' : '' }}>
-                                <div class="radio-content">
-                                    <div class="radio-icon"><i class="fas fa-search"></i></div>
-                                    <div>
-                                        <h5 class="mb-0 fw-bold">Mencari Kerja</h5><small class="text-muted">Sedang mencari
-                                            peluang baru</small>
-                                    </div>
-                                </div>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- STEP 3: DETAIL SPESIFIK -->
-                    <div class="form-section" data-step="3">
-                        <div id="working_details" style="display: none;">
-                            <h4 class="mb-4 text-primary fw-bold">Detail Pekerjaan/Usaha</h4>
-                            <div class="row g-4">
-                                <div class="col-md-6">
-                                    <label class="form-label">Nama Perusahaan/Usaha</label>
-                                    <input type="text" name="nama_perusahaan" class="form-control"
-                                        value="{{ old('nama_perusahaan', $tracer->pekerjaan->nama_perusahaan ?? ($tracer->wirausaha->nama_usaha ?? '')) }}">
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Jabatan</label>
-                                    <input type="text" name="jabatan" class="form-control"
-                                        value="{{ old('jabatan', $tracer->pekerjaan->jabatan ?? ($tracer->wirausaha->posisi_usaha ?? '')) }}">
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Pendapatan (Rp)</label>
-                                    <input type="number" name="pendapatan" class="form-control"
-                                        value="{{ old('pendapatan', $tracer->pekerjaan->pendapatan ?? ($tracer->wirausaha->pendapatan_usaha ?? '')) }}">
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Tingkat Usaha</label>
-                                    <select name="tingkat_usaha_level" class="form-select">
-                                        @php $lvl = old('tingkat_usaha_level', $tracer->pekerjaan->tingkat_usaha_level ?? ($tracer->wirausaha->tingkat_usaha_level ?? '')); @endphp
-                                        <option value="lokal" {{ $lvl == 'lokal' ? 'selected' : '' }}>Lokal</option>
-                                        <option value="nasional" {{ $lvl == 'nasional' ? 'selected' : '' }}>Nasional</option>
-                                        <option value="multinasional" {{ $lvl == 'multinasional' ? 'selected' : '' }}>
-                                            Internasional</option>
-                                    </select>
-                                </div>
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">Kesesuaian Tingkat Pendidikan</label>
+                                @php $ses = old('pendidikan_sesuai_pekerjaan', $p->pendidikan_sesuai_pekerjaan ?? ''); @endphp
+                                <select name="pendidikan_sesuai_pekerjaan" class="form-select">
+                                    <option value="">-- Pilih --</option>
+                                    @foreach(['lebih_tinggi' => 'Setingkat Lebih Tinggi', 'sama' => 'Tingkat yang Sama', 'lebih_rendah' => 'Setingkat Lebih Rendah', 'tidak_perlu_pt' => 'Tidak Perlu Pendidikan Tinggi'] as $k => $lbl)
+                                        <option value="{{ $k }}" {{ $ses === $k ? 'selected' : '' }}>{{ $lbl }}</option>
+                                    @endforeach
+                                </select>
                             </div>
-                        </div>
-
-                        <!-- Data Atasan Section -->
-                        <h4 class="mb-4 mt-5 text-primary fw-bold">Data Atasan (User)</h4>
-                        <div class="row g-4">
-                            <div class="col-md-6">
-                                <label class="form-label">Nama Atasan</label>
-                                <input type="text" name="nama_atasan" class="form-control"
-                                    value="{{ old('nama_atasan', $tracer->pekerjaan->nama_atasan ?? '') }}"
-                                    placeholder="Nama atasan langsung">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">Alamat Perusahaan</label>
+                                <input type="text" name="alamat_pekerjaan" class="form-control" value="{{ old('alamat_pekerjaan', $p->alamat_pekerjaan ?? '') }}">
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Jabatan Atasan</label>
-                                <input type="text" name="jabatan_atasan" class="form-control"
-                                    value="{{ old('jabatan_atasan', $tracer->pekerjaan->jabatan_atasan ?? '') }}"
-                                    placeholder="Jabatan atasan">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">WhatsApp Atasan Langsung <small class="text-muted">(opsional, awalan +62)</small></label>
+                                <input type="text" name="wa_atasan" class="form-control" placeholder="+6281234567890" value="{{ old('wa_atasan', $p->wa_atasan ?? '') }}">
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label">WhatsApp Atasan</label>
-                                <input type="text" name="wa_atasan" class="form-control"
-                                    value="{{ old('wa_atasan', $tracer->pekerjaan->wa_atasan ?? '') }}"
-                                    placeholder="+62812xxx">
-                                <small class="text-muted">Wajib diawali +62</small>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Email Atasan</label>
-                                <input type="email" name="email_atasan" class="form-control"
-                                    value="{{ old('email_atasan', $tracer->pekerjaan->email_atasan ?? '') }}"
-                                    placeholder="email@perusahaan.com">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">Email Atasan Langsung</label>
+                                <input type="email" name="email_atasan" class="form-control" placeholder="atasan@perusahaan.com" value="{{ old('email_atasan', $p->email_atasan ?? '') }}">
                             </div>
                         </div>
                     </div>
 
-                    <div id="study_details" style="display: none;">
-                        <h4 class="mb-4 text-primary fw-bold">Detail Pendidikan</h4>
-                        <div class="row g-4">
-                            <div class="col-md-6">
-                                <label class="form-label">Nama Universitas</label>
-                                <input type="text" name="universitas" class="form-control"
-                                    value="{{ old('universitas', $tracer->pendidikan->universitas ?? '') }}">
+                    {{-- Panel Wirausaha --}}
+                    <div id="wirausaha_details" class="step3-panel" style="display: none;">
+                        @php $w = $tracer->wirausaha; @endphp
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">Nama Usaha</label>
+                                <input type="text" name="nama_usaha" class="form-control" value="{{ old('nama_usaha', $w->nama_usaha ?? '') }}">
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Program Studi</label>
-                                <input type="text" name="program_studi" class="form-control"
-                                    value="{{ old('program_studi', $tracer->pendidikan->program_studi ?? '') }}">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">Posisi / Peran</label>
+                                @php $posW = old('posisi_usaha', $w->posisi_usaha ?? 'founder'); @endphp
+                                <select name="posisi_usaha" class="form-select">
+                                    @foreach(['founder' => 'Founder', 'co-founder' => 'Co-Founder', 'staff' => 'Staff', 'freelance' => 'Freelance'] as $k => $lbl)
+                                        <option value="{{ $k }}" {{ $posW === $k ? 'selected' : '' }}>{{ $lbl }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">Skala / Tingkat Usaha</label>
+                                @php $lvlW = old('tingkat_usaha_level', $w->tingkat_usaha_level ?? 'lokal'); @endphp
+                                <select name="tingkat_usaha_level" class="form-select">
+                                    <option value="lokal" {{ $lvlW === 'lokal' ? 'selected' : '' }}>Lokal</option>
+                                    <option value="nasional" {{ $lvlW === 'nasional' ? 'selected' : '' }}>Nasional</option>
+                                    <option value="multinasional" {{ $lvlW === 'multinasional' ? 'selected' : '' }}>Internasional</option>
+                                </select>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">Pendapatan Usaha per Bulan (Rp)</label>
+                                <input type="number" name="pendapatan_usaha" class="form-control" min="0" value="{{ old('pendapatan_usaha', $w->pendapatan_usaha ?? '') }}">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Alamat Usaha</label>
+                                <input type="text" name="alamat_usaha" class="form-control" value="{{ old('alamat_usaha', $w->alamat_usaha ?? '') }}">
                             </div>
                         </div>
                     </div>
 
-                    <div id="no_details" style="display: none;" class="text-center py-5">
-                        <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
-                        <h4>Data Sudah Sesuai</h4>
-                        <p class="text-muted">Tidak ada detail tambahan untuk status ini.</p>
+                    {{-- Panel Lanjut Studi --}}
+                    <div id="study_details" class="step3-panel" style="display: none;">
+                        @php $edu = $tracer->pendidikan; @endphp
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">Nama Universitas / Perguruan Tinggi</label>
+                                <input type="text" name="universitas" class="form-control" value="{{ old('universitas', $edu->universitas ?? '') }}">
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">Program Studi Lanjut</label>
+                                <input type="text" name="program_studi" class="form-control" value="{{ old('program_studi', $edu->program_studi ?? '') }}">
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label class="form-label fw-semibold">Sumber Biaya Studi</label>
+                                @php $sb = old('sumber_biaya', $edu->sumber_biaya ?? 'biaya_sendiri'); @endphp
+                                <select name="sumber_biaya" class="form-select">
+                                    <option value="biaya_sendiri" {{ $sb === 'biaya_sendiri' ? 'selected' : '' }}>Biaya Sendiri</option>
+                                    <option value="beasiswa_pemerintah" {{ $sb === 'beasiswa_pemerintah' ? 'selected' : '' }}>Beasiswa Pemerintah</option>
+                                    <option value="beasiswa_swasta" {{ $sb === 'beasiswa_swasta' ? 'selected' : '' }}>Beasiswa Swasta</option>
+                                    <option value="beasiswa_institusi" {{ $sb === 'beasiswa_institusi' ? 'selected' : '' }}>Beasiswa Institusi</option>
+                                </select>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label class="form-label fw-semibold">Tanggal Masuk</label>
+                                <input type="date" name="tanggal_masuk" class="form-control" value="{{ old('tanggal_masuk', optional($edu?->tanggal_masuk)->format('Y-m-d')) }}">
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label class="form-label fw-semibold">Lokasi Universitas</label>
+                                <input type="text" name="lokasi_universitas" class="form-control" value="{{ old('lokasi_universitas', $edu->lokasi_universitas ?? '') }}">
+                            </div>
+                        </div>
                     </div>
-            </div>
 
-            <!-- STEP 4: PENCARIAN -->
-            <div class="form-section" data-step="4">
-                <h4 class="mb-4 text-primary fw-bold">Proses Mendapatkan Pekerjaan</h4>
-                <div class="row g-4">
-                    <div class="col-md-6">
-                        <label class="form-label">Kapan mulai mencari kerja?</label>
-                        @php $waktu = old('waktu_cari_kerja', $tracer->pencarianKerja->waktu_cari_kerja ?? ''); @endphp
-                        <select name="waktu_cari_kerja" class="form-select">
-                            <option value="sebelum_lulus" {{ $waktu == 'sebelum_lulus' ? 'selected' : '' }}>Sebelum Lulus
-                            </option>
-                            <option value="setelah_lulus" {{ $waktu == 'setelah_lulus' ? 'selected' : '' }}>Setelah Lulus
-                            </option>
-                            <option value="tidak_mencari" {{ $waktu == 'tidak_mencari' ? 'selected' : '' }}>Tidak Mencari
-                            </option>
-                        </select>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Bulan tunggu bekerja</label>
-                        <input type="number" name="bulan_kerja" class="form-control"
-                            value="{{ old('bulan_kerja', $tracer->pekerjaan->bulan_kerja ?? '') }}">
+                    {{-- Panel Belum/Tidak Bekerja --}}
+                    <div id="no_details" class="py-4 text-center step3-panel" style="display: none;">
+                        <div class="mx-auto mb-3 shortcut-icon emerald" style="width: 56px; height: 56px; font-size: 1.4rem;">
+                            <i class="fa fa-check-circle"></i>
+                        </div>
+                        <h5 class="mb-1 fw-bold">Tidak Ada Detail Pekerjaan Tambahan</h5>
+                        <p class="mb-0 text-muted small">Silakan lanjutkan ke langkah berikutnya untuk mengisi pencarian kerja, kompetensi, dan evaluasi pembelajaran.</p>
                     </div>
                 </div>
-            </div>
 
-            <!-- STEP 5: KOMPETENSI -->
-            <div class="form-section" data-step="5">
-                <h4 class="mb-4 text-primary fw-bold">Analisis Kompetensi</h4>
-                <div class="table-responsive competency-table-wrapper">
-                    <table class="table align-middle">
-                        <thead>
-                            <tr>
-                                <th>Kompetensi</th>
-                                <th>Awal Lulus</th>
-                                <th>Saat Ini</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @php
-                                $aspeks = ['etika', 'keahlian', 'bahasa_inggris', 'teknologi', 'komunikasi', 'kerjasama', 'pengembangan'];
-                            @endphp
-                            @foreach($aspeks as $key)
+                {{-- STEP 4: PENCARIAN KERJA --}}
+                <div class="akila-wizard-section" data-step="4">
+                    <div class="pb-2 mb-4 border-bottom">
+                        <h4 class="mb-1 fw-bold"><i class="fa fa-search text-primary me-2"></i>Proses Pencarian Kerja</h4>
+                        <div class="small text-muted">Riwayat usaha mencari pekerjaan sebelum maupun sesudah lulus</div>
+                    </div>
+                    @php $pk = $tracer->pencarianKerja; @endphp
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Kapan Anda mulai mencari pekerjaan?</label>
+                            @php $waktu = old('waktu_cari_kerja', $pk->waktu_cari_kerja ?? 'sebelum_lulus'); @endphp
+                            <select name="waktu_cari_kerja" class="form-select">
+                                <option value="sebelum_lulus" {{ $waktu === 'sebelum_lulus' ? 'selected' : '' }}>Sebelum Lulus</option>
+                                <option value="setelah_lulus" {{ $waktu === 'setelah_lulus' ? 'selected' : '' }}>Setelah Lulus</option>
+                                <option value="tidak_mencari" {{ $waktu === 'tidak_mencari' ? 'selected' : '' }}>Tidak Mencari Kerja</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Jumlah Perusahaan yang Dilamar</label>
+                            <input type="number" name="jumlah_perusahaan_lamar" class="form-control" min="0" value="{{ old('jumlah_perusahaan_lamar', $pk->jumlah_perusahaan_lamar ?? 0) }}">
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Jumlah Perusahaan yang Merespons</label>
+                            <input type="number" name="jumlah_perusahaan_respon" class="form-control" min="0" value="{{ old('jumlah_perusahaan_respon', $pk->jumlah_perusahaan_respon ?? 0) }}">
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Jumlah Undangan Wawancara</label>
+                            <input type="number" name="jumlah_perusahaan_wawancara" class="form-control" min="0" value="{{ old('jumlah_perusahaan_wawancara', $pk->jumlah_perusahaan_wawancara ?? 0) }}">
+                        </div>
+                    </div>
+                </div>
+
+                {{-- STEP 5: KOMPETENSI --}}
+                <div class="akila-wizard-section" data-step="5">
+                    <div class="pb-2 mb-4 border-bottom">
+                        <h4 class="mb-1 fw-bold"><i class="fa fa-chart-bar text-primary me-2"></i>Analisis Kompetensi Lulusan</h4>
+                        <div class="small text-muted">Bandingkan tingkat penguasaan kompetensi Anda saat lulus (Point A) dan saat ini (Point B)</div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table mb-0 align-middle table-bordered student-detail-table">
+                            <thead class="table-light">
                                 <tr>
-                                    <td class="fw-bold">{{ ucfirst(str_replace('_', ' ', $key)) }}</td>
-                                    <td>
-                                        <select name="{{ $key }}_awal" class="form-select">
-                                            @php $val = $tracer->kompetensi->{$key . '_awal'} ?? ''; @endphp
-                                            <option value="sangat_baik" {{ $val == 'sangat_baik' ? 'selected' : '' }}>Sangat Baik
-                                            </option>
-                                            <option value="baik" {{ $val == 'baik' ? 'selected' : '' }}>Baik</option>
-                                            <option value="cukup" {{ $val == 'cukup' ? 'selected' : '' }}>Cukup</option>
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <select name="{{ $key }}_sekarang" class="form-select">
-                                            @php $val = $tracer->kompetensi->{$key . '_sekarang'} ?? ''; @endphp
-                                            <option value="sangat_baik" {{ $val == 'sangat_baik' ? 'selected' : '' }}>Sangat Baik
-                                            </option>
-                                            <option value="baik" {{ $val == 'baik' ? 'selected' : '' }}>Baik</option>
-                                            <option value="cukup" {{ $val == 'cukup' ? 'selected' : '' }}>Cukup</option>
-                                        </select>
-                                    </td>
+                                    <th>Aspek Kompetensi</th>
+                                    <th style="min-width: 170px;">Saat Lulus (Point A)</th>
+                                    <th style="min-width: 170px;">Saat Ini (Point B)</th>
                                 </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- STEP 6: SARAN & EVALUASI -->
-            <div class="form-section" data-step="6">
-                <h4 class="mb-4 text-primary fw-bold">Prediksi & Evaluasi</h4>
-
-                <div class="upload-area p-5 text-center border-2 border-dashed rounded-4 bg-light mb-4 position-relative">
-                    <div id="ai_loading" style="z-index: 10;"
-                        class="position-absolute top-0 start-0 w-100 h-100 bg-white bg-opacity-75 rounded-4 d-none flex-column align-items-center justify-content-center">
-                        <button type="button" id="close_ai_loading" class="btn-close position-absolute top-0 end-0 m-3"
-                            aria-label="Close"></button>
-                        <div class="spinner-border text-primary mb-3" role="status"></div>
-                        <h6 class="fw-bold">AI Sedang Menganalisis Transkrip...</h6>
-                        <p id="ai_status_text" class="small text-muted">Mohon tunggu sebentar</p>
-                    </div>
-
-                    <i class="fas fa-file-pdf fa-4x text-primary mb-3"></i>
-                    <h5>Perbarui Transkrip Nilai (PDF/IMG)</h5>
-                    <p class="small text-muted">Unggah ulang transkrip Anda untuk mendapatkan analisis AI terbaru</p>
-                    <input type="file" name="transcript" id="transcript_input" class="form-control mt-3"
-                        accept=".pdf,.jpg,.jpeg,.png">
-                </div>
-
-                <!-- Prediction Results Area -->
-                <div id="prediction_results" style="display: none;" class="mb-4 animate-fade-in">
-                    <div class="glass-card p-4 border-primary">
-                        <div class="d-flex align-items-center mb-3">
-                            <i class="fas fa-robot fa-2x text-primary me-3"></i>
-                            <h5 class="fw-bold mb-0">Rekomendasi Karir (AI Prediction)</h5>
-                        </div>
-                        <div id="prediction_text" class="text-muted mb-0" style="line-height: 1.6;">
-                            <!-- AI Content will be injected here -->
-                        </div>
+                            </thead>
+                            <tbody>
+                                @foreach($kompAspek as $key => $label)
+                                    @php
+                                        $valAwal = old($key . '_awal', $tracer->kompetensi?->{$key . '_awal'} ?? 'baik');
+                                        $valSkrg = old($key . '_sekarang', $tracer->kompetensi?->{$key . '_sekarang'} ?? 'baik');
+                                    @endphp
+                                    <tr>
+                                        <td class="fw-semibold">{!! $label !!}</td>
+                                        <td>
+                                            <select name="{{ $key }}_awal" class="form-select form-select-sm">
+                                                @foreach($ratingOptions as $val => $text)
+                                                    <option value="{{ $val }}" {{ $valAwal === $val ? 'selected' : '' }}>{{ $text }}</option>
+                                                @endforeach
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <select name="{{ $key }}_sekarang" class="form-select form-select-sm">
+                                                @foreach($ratingOptions as $val => $text)
+                                                    <option value="{{ $val }}" {{ $valSkrg === $val ? 'selected' : '' }}>{{ $text }}</option>
+                                                @endforeach
+                                            </select>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
                     </div>
                 </div>
 
-                <div class="mb-4">
-                    <label class="form-label">Saran untuk Pengembangan Institusi</label>
-                    <textarea name="saran" class="form-control"
-                        rows="5">{{ old('saran', $tracer->evaluasiPendidikan->saran ?? '') }}</textarea>
-                </div>
-                <div class="alert alert-primary rounded-4">
-                    <i class="fas fa-info-circle me-2"></i> Klik tombol di bawah untuk memperbarui data kuesioner Anda
-                    secara permanen.
-                </div>
-            </div>
+                {{-- STEP 6: EVALUASI PEMBELAJARAN, AI TRANSKRIP & SARAN --}}
+                <div class="akila-wizard-section" data-step="6">
+                    <div class="pb-2 mb-4 border-bottom">
+                        <h4 class="mb-1 fw-bold"><i class="fa fa-clipboard-check text-primary me-2"></i>Evaluasi Pembelajaran &amp; Saran</h4>
+                        <div class="small text-muted">Penilaian metode pembelajaran di Prodi Teknik Informatika &amp; pembaruan rekomendasi AI</div>
+                    </div>
 
-            <!-- Wizard Navigation -->
-            <div class="wizard-nav">
-                <button type="button" class="btn btn-wizard btn-prev"><i class="fas fa-arrow-left me-2"></i>
-                    Sebelumnya</button>
-                <button type="button" class="btn btn-wizard btn-next">Selanjutnya <i
-                        class="fas fa-arrow-right ms-2"></i></button>
-                <button type="submit" class="btn btn-wizard btn-submit" style="display:none;"><i
-                        class="fas fa-save me-2"></i> Update Sekarang</button>
-            </div>
+                    @php $ev = $tracer->evaluasiPendidikan; @endphp
+                    <div class="mb-4 row g-3">
+                        @foreach($evMetode as $field => $title)
+                            @php $evVal = old($field, $ev?->{$field} ?? 'baik'); @endphp
+                            <div class="col-12 col-sm-6 col-lg-3">
+                                <label class="form-label fw-semibold small">{{ $title }}</label>
+                                <select name="{{ $field }}" class="form-select">
+                                    @foreach($ratingOptions as $val => $text)
+                                        <option value="{{ $val }}" {{ $evVal === $val ? 'selected' : '' }}>{{ $text }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    <div id="ai_dropzone" class="mb-4 ai-dropzone">
+                        <div id="ai_loading" class="ai-loading-overlay d-none">
+                            <button type="button" id="close_ai_loading" class="top-0 m-3 btn-close position-absolute end-0" aria-label="Close"></button>
+                            <div class="mb-2 spinner-border text-primary" role="status"></div>
+                            <h6 class="mb-1 fw-bold">AI Sedang Menganalisis Transkrip Nilai...</h6>
+                            <p id="ai_status_text" class="mb-0 small text-muted">Mohon tunggu sebentar</p>
+                            <div class="ai-stage-pills">
+                                <span id="ai_stage_1" class="ai-stage-pill active"><i class="fa fa-file-pdf"></i> 1. Ekstraksi PDF</span>
+                                <span id="ai_stage_2" class="ai-stage-pill"><i class="fa fa-database"></i> 2. Simpan Nilai</span>
+                                <span id="ai_stage_3" class="ai-stage-pill"><i class="fa fa-robot"></i> 3. Prediksi Karir</span>
+                            </div>
+                        </div>
+
+                        <div class="ai-upload-icon-wrap">
+                            <i class="fa fa-file-pdf"></i>
+                            <span class="ai-upload-sparkle"><i class="fa fa-magic"></i></span>
+                        </div>
+                        <h5 class="mb-1 fw-bold">Analisis Karir AI dari Transkrip Nilai</h5>
+                        <p class="mx-auto mb-0 small text-muted" style="max-width: 520px;">
+                            Tarik &amp; lepas file PDF transkrip nilai Anda ke area ini atau klik tombol di bawah untuk mendapatkan rekomendasi karir TI yang paling sesuai.
+                        </p>
+
+                        <input type="file" name="transcript" id="transcript_input" class="d-none" accept=".pdf">
+
+                        <div class="ai-upload-actions">
+                            <label for="transcript_input" class="mb-0 ai-upload-btn">
+                                <i class="fa fa-cloud-upload-alt"></i> Pilih File Transkrip PDF
+                            </label>
+                            <div id="selected_transcript_chip" class="ai-file-pill d-none">
+                                <i class="fa fa-check-circle text-success"></i>
+                                <span id="selected_transcript_name" class="file-name"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="prediction_results" style="display: none;" class="mb-4 ai-career-showcase">
+                        <div class="ai-career-header">
+                            <div class="gap-3 d-flex align-items-center">
+                                <span class="ai-header-badge"><i class="fa fa-robot"></i></span>
+                                <div>
+                                    <div class="fw-bold fs-6">Rekomendasi Karir AI Berdasarkan Transkrip</div>
+                                    <div class="small text-white-50">Pemetaan otomatis kekuatan nilai mata kuliah ke profil profesi TI</div>
+                                </div>
+                            </div>
+                            <button type="button" id="btn_copy_ai_result" class="ai-copy-btn">
+                                <i class="fa fa-copy"></i> Salin Rekomendasi
+                            </button>
+                        </div>
+                        <div class="ai-career-body">
+                            <div id="prediction_text" data-initial-prediction="{{ $latestPrediction->hasil ?? '' }}"></div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold"><i class="fa fa-comment-dots text-primary me-1"></i> Saran &amp; Masukan untuk Program Studi</label>
+                        <textarea name="saran" class="form-control" rows="4" placeholder="Tuliskan masukan Anda untuk peningkatan kurikulum dan layanan alumni...">{{ old('saran', $tracer->saran ?? '') }}</textarea>
+                    </div>
+                </div>
+
+                {{-- Footer Navigation --}}
+                <div class="akila-wizard-footer">
+                    <button type="button" class="btn-wiz btn-wiz-prev btn-prev">
+                        <span class="wiz-icon"><i class="fa fa-arrow-left"></i></span>
+                        <span>Sebelumnya</span>
+                    </button>
+                    <div class="akila-wizard-footer-right">
+                        <button type="button" class="btn-wiz btn-wiz-next btn-next">
+                            <span>Selanjutnya</span>
+                            <span class="wiz-icon"><i class="fa fa-arrow-right"></i></span>
+                        </button>
+                        <button type="submit" class="btn-wiz btn-wiz-save btn-submit" style="display: none;">
+                            <span class="wiz-icon"><i class="fa fa-save"></i></span>
+                            <span class="btn-submit-label">Simpan Perubahan</span>
+                        </button>
+                    </div>
+                </div>
             </form>
         </div>
-        </div>
-
-        <script src="{{ asset('js/tracer-wizard.js') }}"></script>
-        <script src="{{ asset('js/gemini-integration.js') }}?v={{ time() }}"></script>
-        <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                const statusRadios = document.querySelectorAll('input[name="bekerja"]');
-                const workDetail = document.getElementById('working_details');
-                const studyDetail = document.getElementById('study_details');
-                const noDetail = document.getElementById('no_details');
-
-                function toggleDetails() {
-                    const selected = document.querySelector('input[name="bekerja"]:checked')?.value;
-                    const atasanFields = workDetail.querySelectorAll('input');
-
-                    workDetail.style.display = 'none';
-                    studyDetail.style.display = 'none';
-                    noDetail.style.display = 'none';
-
-                    // Reset required attributes
-                    atasanFields.forEach(f => f.required = false);
-
-                    if (selected === 'bekerja_full' || selected === 'wirausaha') {
-                        workDetail.style.display = 'block';
-                        if (selected === 'bekerja_full') {
-                            ['nama_atasan', 'jabatan_atasan', 'wa_atasan', 'email_atasan'].forEach(name => {
-                                const field = workDetail.querySelector(`[name="${name}"]`);
-                                if (field) field.required = true;
-                            });
-                        }
-                    } else if (selected === 'lanjutstudy') {
-                        studyDetail.style.display = 'block';
-                    } else if (selected) {
-                        noDetail.style.display = 'block';
-                    }
-                }
-
-                statusRadios.forEach(r => r.addEventListener('change', toggleDetails));
-                toggleDetails();
-
-                // Navigation Toggle
-                const btnPrev = document.querySelector('.btn-prev');
-                const btnNext = document.querySelector('.btn-next');
-                const btnSubmit = document.querySelector('.btn-submit');
-
-                const wizardInstance = window.wizard;
-                const originalShow = wizardInstance.showStep;
-
-                wizardInstance.showStep = function (step) {
-                    originalShow.call(wizardInstance, step);
-                    btnPrev.style.visibility = step === 1 ? 'hidden' : 'visible';
-                    if (step === this.totalSteps) {
-                        btnNext.style.display = 'none';
-                        btnSubmit.style.display = 'inline-block';
-                    } else {
-                        btnNext.style.display = 'inline-block';
-                        btnSubmit.style.display = 'none';
-                    }
-                };
-                wizardInstance.showStep(1);
-            });
-        </script>
-    </main>
+    </div>
+</main>
 @endsection
+
+@push('scripts')
+<script src="{{ asset('js/gemini-integration.js') }}?v=3"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('alumniForm');
+    const sections = document.querySelectorAll('.akila-wizard-section');
+    const stepBtns = document.querySelectorAll('.akila-step-btn');
+    const progressBar = document.getElementById('wizardProgressBar');
+    const btnPrev = document.querySelector('.btn-prev');
+    const btnNext = document.querySelector('.btn-next');
+    const btnSubmit = document.querySelector('.btn-submit');
+    let currentStep = 1;
+    const totalSteps = sections.length;
+
+    function showStep(step) {
+        currentStep = Math.max(1, Math.min(totalSteps, step));
+        sections.forEach(sec => sec.classList.toggle('active', Number(sec.dataset.step) === currentStep));
+        stepBtns.forEach(btn => {
+            const s = Number(btn.dataset.step);
+            const numEl = btn.querySelector('.akila-step-num');
+            btn.classList.toggle('active', s === currentStep);
+            btn.classList.toggle('completed', s < currentStep);
+            if (numEl) numEl.innerHTML = s < currentStep ? '<i class="fa fa-check"></i>' : s;
+        });
+        if (progressBar) progressBar.style.width = ((currentStep / totalSteps) * 100) + '%';
+        if (btnPrev) {
+            btnPrev.style.visibility = currentStep === 1 ? 'hidden' : 'visible';
+            btnPrev.classList.toggle('is-hidden-step1', currentStep === 1);
+        }
+        if (btnNext) btnNext.style.display = currentStep === totalSteps ? 'none' : 'inline-flex';
+        if (btnSubmit) btnSubmit.style.display = currentStep === totalSteps ? 'inline-flex' : 'none';
+        const viewport = document.getElementById('alumni-scroll-viewport');
+        if (viewport) viewport.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    form?.addEventListener('submit', function () {
+        if (btnSubmit) {
+            btnSubmit.disabled = true;
+            btnSubmit.innerHTML = '<span class="spinner-border spinner-border-sm"></span><span>Menyimpan...</span>';
+        }
+    });
+
+    function toggleDetails() {
+        const selected = document.querySelector('input[name="bekerja"]:checked')?.value;
+        document.querySelectorAll('.akila-status-option').forEach(opt => {
+            opt.classList.toggle('is-selected', opt.querySelector('input')?.checked);
+        });
+        const panels = {
+            working_details: selected === 'bekerja_full',
+            wirausaha_details: selected === 'wirausaha',
+            study_details: selected === 'lanjutstudy',
+            no_details: selected === 'belum_bekerja' || selected === 'tidak',
+        };
+        Object.entries(panels).forEach(([id, show]) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.style.display = show ? 'block' : 'none';
+            el.querySelectorAll('input, select, textarea').forEach(ctrl => {
+                ctrl.disabled = !show;
+            });
+        });
+    }
+
+    stepBtns.forEach(btn => btn.addEventListener('click', () => showStep(Number(btn.dataset.step))));
+    btnPrev?.addEventListener('click', () => showStep(currentStep - 1));
+    btnNext?.addEventListener('click', () => showStep(currentStep + 1));
+    document.querySelectorAll('input[name="bekerja"]').forEach(r => r.addEventListener('change', toggleDetails));
+
+    toggleDetails();
+    showStep(1);
+});
+</script>
+@endpush

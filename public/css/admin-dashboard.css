@@ -1,0 +1,179 @@
+/* ==========================================================
+   ADMIN DASHBOARD — AKILA DESIGN SYSTEM
+   Responsive + Dark Mode (#page-container.dark-mode)
+   ========================================================== */
+
+.adm-shell { width: 100%; padding: 0 2px 24px; }
+
+/* ── Hero ── */
+.adm-hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 18px;
+    padding: 24px 26px;
+    margin-bottom: 18px;
+    color: #fff;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #1d4ed8 100%);
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+}
+.adm-hero::after {
+    content: "";
+    position: absolute;
+    top: -70px; right: -60px;
+    width: 230px; height: 230px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(59,130,246,.3) 0%, rgba(59,130,246,0) 70%);
+    pointer-events: none;
+}
+.adm-hero-inner { position: relative; z-index: 2; }
+.adm-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 11px; border-radius: 999px;
+    font-size: .72rem; font-weight: 700; letter-spacing: .02em;
+    background: rgba(255,255,255,.14); color: #e2e8f0;
+    border: 1px solid rgba(255,255,255,.16);
+}
+.adm-badge.warn { background: rgba(245,158,11,.22); color: #fde68a; border-color: rgba(245,158,11,.35); }
+.adm-badge.danger { background: rgba(239,68,68,.24); color: #fecaca; border-color: rgba(239,68,68,.4); }
+.adm-badge.ok { background: rgba(16,185,129,.22); color: #a7f3d0; border-color: rgba(16,185,129,.35); }
+.adm-clock {
+    background: rgba(15,23,42,.45);
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 14px;
+    padding: 12px 16px;
+    min-width: 200px;
+    text-align: right;
+}
+
+/* ── Alert Strip ── */
+.adm-alert {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 14px 18px; margin-bottom: 18px;
+    border-radius: 14px; border: 1px solid #fde68a; background: #fffbeb; color: #92400e;
+}
+.adm-alert.is-high { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
+
+/* ── Section Title ── */
+.adm-section-title {
+    font-size: .72rem; font-weight: 800; text-transform: uppercase;
+    letter-spacing: .06em; color: #64748b; margin: 6px 0 10px;
+}
+
+/* ── Stat Card ── */
+.adm-stat {
+    display: flex; flex-direction: column; justify-content: space-between;
+    height: 100%; padding: 16px 18px;
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
+    text-decoration: none; color: inherit;
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.adm-stat:hover { transform: translateY(-2px); border-color: #93c5fd; box-shadow: 0 10px 22px rgba(15,23,42,.06); color: inherit; }
+.adm-stat-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #64748b; }
+.adm-stat-value { font-size: 1.6rem; font-weight: 800; color: #0f172a; line-height: 1.15; margin: 6px 0 2px; }
+.adm-stat-sub { font-size: .76rem; color: #64748b; }
+.adm-icon {
+    width: 40px; height: 40px; border-radius: 11px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 1rem;
+}
+.ic-blue { background: #eff6ff; color: #2563eb; }
+.ic-emerald { background: #ecfdf5; color: #059669; }
+.ic-amber { background: #fffbeb; color: #d97706; }
+.ic-violet { background: #f5f3ff; color: #7c3aed; }
+.ic-rose { background: #fef2f2; color: #dc2626; }
+.ic-slate { background: #f1f5f9; color: #334155; }
+.ic-cyan { background: #ecfeff; color: #0891b2; }
+
+/* ── Panel ── */
+.adm-panel {
+    height: 100%; padding: 18px 20px;
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 16px;
+    box-shadow: 0 2px 10px rgba(15,23,42,.03);
+}
+.adm-panel-title { font-size: .98rem; font-weight: 800; color: #0f172a; margin: 0; }
+.adm-panel-sub { font-size: .76rem; color: #64748b; }
+.adm-chart { position: relative; height: 240px; }
+.adm-chart.sm { height: 150px; }
+
+/* ── Career Grid ── */
+.adm-career-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.adm-career-item {
+    padding: 10px; text-align: center;
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
+}
+
+/* ── Risk Bars ── */
+.adm-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: .8rem; }
+.adm-bar-row .lbl { width: 92px; font-weight: 600; color: #475569; }
+.adm-bar { flex: 1; height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+.adm-bar > span { display: block; height: 100%; border-radius: 999px; }
+
+/* ── List Rows ── */
+.adm-list-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 12px; margin-bottom: 8px;
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
+    text-decoration: none; color: inherit; transition: border-color .2s ease;
+}
+.adm-list-item:hover { border-color: #93c5fd; color: inherit; }
+.adm-list-item .name { font-weight: 700; font-size: .84rem; }
+.adm-list-item .meta { font-size: .72rem; color: #64748b; }
+.adm-empty { padding: 22px 10px; text-align: center; font-size: .8rem; color: #94a3b8; }
+
+/* ── Shortcut ── */
+.adm-shortcut {
+    display: flex; align-items: center; gap: 12px; height: 100%;
+    padding: 14px 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
+    text-decoration: none; color: inherit; transition: all .2s ease;
+}
+.adm-shortcut:hover { transform: translateY(-2px); border-color: #2563eb; box-shadow: 0 8px 18px rgba(37,99,235,.08); color: inherit; }
+.adm-shortcut .t { font-weight: 700; font-size: .84rem; }
+.adm-shortcut .d { font-size: .72rem; color: #64748b; }
+
+/* ── Pills ── */
+.adm-pill { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: .68rem; font-weight: 700; }
+.pill-high { background: #fee2e2; color: #b91c1c; }
+.pill-medium { background: #fef3c7; color: #b45309; }
+.pill-low { background: #dcfce7; color: #15803d; }
+.pill-slate { background: #f1f5f9; color: #475569; }
+
+/* ── Dark Mode ── */
+#page-container.dark-mode .adm-stat,
+#page-container.dark-mode .adm-panel,
+#page-container.dark-mode .adm-shortcut { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+#page-container.dark-mode .adm-stat-value,
+#page-container.dark-mode .adm-panel-title { color: #f8fafc; }
+#page-container.dark-mode .adm-stat-label,
+#page-container.dark-mode .adm-stat-sub,
+#page-container.dark-mode .adm-panel-sub,
+#page-container.dark-mode .adm-section-title,
+#page-container.dark-mode .adm-list-item .meta,
+#page-container.dark-mode .adm-shortcut .d,
+#page-container.dark-mode .adm-bar-row .lbl { color: #94a3b8; }
+#page-container.dark-mode .adm-career-item,
+#page-container.dark-mode .adm-list-item { background: #0f172a; border-color: #334155; color: #e2e8f0; }
+#page-container.dark-mode .adm-bar { background: #334155; }
+#page-container.dark-mode .adm-alert { background: #451a03; border-color: #92400e; color: #fde68a; }
+#page-container.dark-mode .adm-alert.is-high { background: #450a0a; border-color: #991b1b; color: #fecaca; }
+#page-container.dark-mode .ic-blue { background: #1e3a8a; color: #93c5fd; }
+#page-container.dark-mode .ic-emerald { background: #064e3b; color: #6ee7b7; }
+#page-container.dark-mode .ic-amber { background: #78350f; color: #fcd34d; }
+#page-container.dark-mode .ic-violet { background: #4c1d95; color: #c4b5fd; }
+#page-container.dark-mode .ic-rose { background: #7f1d1d; color: #fca5a5; }
+#page-container.dark-mode .ic-slate { background: #334155; color: #cbd5e1; }
+#page-container.dark-mode .ic-cyan { background: #164e63; color: #67e8f9; }
+
+/* ── Responsive ── */
+@media (max-width: 991.98px) {
+    .adm-hero { padding: 20px; }
+    .adm-clock { width: 100%; text-align: left; min-width: 0; }
+    .adm-career-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 575.98px) {
+    .adm-hero h1 { font-size: 1.3rem !important; }
+    .adm-stat-value { font-size: 1.35rem; }
+    .adm-panel { padding: 15px 16px; }
+    .adm-chart { height: 200px; }
+    .adm-career-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .adm-career-grid > .adm-career-item:last-child { grid-column: 1 / -1; }
+    .adm-alert > a { width: 100%; text-align: center; }
+}

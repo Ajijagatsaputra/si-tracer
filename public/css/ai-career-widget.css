@@ -1,0 +1,596 @@
+/* ==========================================================
+   AI CAREER PREDICTION WIDGET & RESPONSIVE WIZARD ACTIONS
+   Akila Design System + Full Dark Mode (#page-container.dark-mode)
+   ========================================================== */
+
+/* ── 1. Interactive Transcript Dropzone ── */
+.ai-dropzone {
+    position: relative;
+    border: 2px dashed #93c5fd;
+    border-radius: 18px;
+    background: linear-gradient(180deg, #f8fbff 0%, #eff6ff 100%);
+    padding: 28px 22px;
+    text-align: center;
+    transition: all 0.22s ease;
+    overflow: hidden;
+}
+
+.ai-dropzone:hover,
+.ai-dropzone.is-dragover {
+    border-color: #2563eb;
+    background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+    box-shadow: 0 10px 26px rgba(37, 99, 235, 0.1);
+}
+
+.ai-upload-icon-wrap {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 14px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.55rem;
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+    position: relative;
+}
+
+.ai-upload-sparkle {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #f59e0b;
+    color: #ffffff;
+    font-size: 0.7rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #ffffff;
+}
+
+.ai-upload-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.ai-upload-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 12px;
+    background: #2563eb;
+    color: #ffffff !important;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.24);
+    transition: all 0.2s ease;
+    text-decoration: none !important;
+}
+
+.ai-upload-btn:hover {
+    background: #1d4ed8;
+    transform: translateY(-1px);
+}
+
+.ai-file-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 100%;
+    padding: 8px 14px;
+    border-radius: 12px;
+    background: #ffffff;
+    border: 1px solid #bfdbfe;
+    color: #1e3a8a;
+    font-size: 0.8rem;
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.ai-file-pill .file-name {
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ── 2. 3-Stage AI Loading Overlay ── */
+.ai-loading-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(6px);
+    border-radius: 16px;
+    padding: 20px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.ai-stage-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.ai-stage-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.73rem;
+    font-weight: 700;
+    background: #f1f5f9;
+    color: #64748b;
+    border: 1px solid #e2e8f0;
+    transition: all 0.2s ease;
+}
+
+.ai-stage-pill.active {
+    background: #eff6ff;
+    color: #2563eb;
+    border-color: #93c5fd;
+}
+
+.ai-stage-pill.done {
+    background: #ecfdf5;
+    color: #059669;
+    border-color: #a7f3d0;
+}
+
+/* ── 3. AI Career Showcase Card ── */
+.ai-career-showcase {
+    border-radius: 18px;
+    border: 1px solid #dbeafe;
+    background: #ffffff;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    overflow: hidden;
+}
+
+.ai-career-header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #2563eb 100%);
+    color: #ffffff;
+    padding: 18px 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.ai-header-badge {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    color: #93c5fd;
+    flex-shrink: 0;
+}
+
+.ai-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 10px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.ai-copy-btn:hover {
+    background: rgba(255, 255, 255, 0.24);
+}
+
+.ai-career-body {
+    padding: 20px 22px;
+}
+
+.ai-intro-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e3a8a;
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.55;
+    margin-bottom: 18px;
+}
+
+.ai-jobs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.ai-job-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 18px;
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.ai-job-card:hover {
+    transform: translateY(-2px);
+    border-color: #93c5fd;
+    box-shadow: 0 8px 22px rgba(37, 99, 235, 0.08);
+    background: #ffffff;
+}
+
+.ai-job-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.ai-job-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+}
+
+.ai-job-icon.tone-blue { background: #dbeafe; color: #1d4ed8; }
+.ai-job-icon.tone-emerald { background: #d1fae5; color: #047857; }
+.ai-job-icon.tone-violet { background: #ede9fe; color: #6d28d9; }
+.ai-job-icon.tone-amber { background: #fef3c7; color: #b45309; }
+
+.ai-job-rank {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    background: #dcfce7;
+    color: #15803d;
+    white-space: nowrap;
+}
+
+.ai-job-title {
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0;
+    line-height: 1.3;
+}
+
+.ai-why-box {
+    padding: 11px 13px;
+    border-radius: 12px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    font-size: 0.82rem;
+    color: #334155;
+    line-height: 1.55;
+}
+
+.ai-why-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #2563eb;
+    margin-bottom: 4px;
+}
+
+.ai-skills-label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    margin-bottom: 6px;
+}
+
+.ai-skills-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.ai-skill-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+}
+
+.ai-conclusion-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: linear-gradient(90deg, #ecfdf5 0%, #f0fdf4 100%);
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+/* ── 4. Unified Responsive Wizard Action Buttons & Icons ── */
+.akila-wizard-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.akila-wizard-footer-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+}
+
+.btn-wiz {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 10px 20px;
+    border-radius: 12px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.btn-wiz .wiz-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.76rem;
+    flex-shrink: 0;
+}
+
+.btn-wiz-prev {
+    background: #ffffff;
+    color: #334155;
+    border: 1.5px solid #cbd5e1;
+}
+
+.btn-wiz-prev .wiz-icon {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.btn-wiz-prev:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    color: #0f172a;
+    transform: translateY(-1px);
+}
+
+.btn-wiz-next {
+    background: #0f172a;
+    color: #ffffff;
+    border: 1.5px solid #0f172a;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+}
+
+.btn-wiz-next .wiz-icon {
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+}
+
+.btn-wiz-next:hover {
+    background: #1e293b;
+    border-color: #1e293b;
+    transform: translateY(-1px);
+}
+
+.btn-wiz-save {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    color: #ffffff;
+    border: 1.5px solid #1d4ed8;
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28);
+}
+
+.btn-wiz-save .wiz-icon {
+    background: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+}
+
+.btn-wiz-save:hover {
+    background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 22px rgba(37, 99, 235, 0.36);
+}
+
+.btn-wiz:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    transform: none !important;
+}
+
+/* ── 5. Dark Mode Support ── */
+#page-container.dark-mode .ai-dropzone {
+    background: linear-gradient(180deg, #0f172a 0%, #172554 100%);
+    border-color: #1d4ed8;
+    color: #e2e8f0;
+}
+
+#page-container.dark-mode .ai-file-pill {
+    background: #1e293b;
+    border-color: #3b82f6;
+    color: #bfdbfe;
+}
+
+#page-container.dark-mode .ai-loading-overlay {
+    background: rgba(15, 23, 42, 0.95);
+    color: #f8fafc;
+}
+
+#page-container.dark-mode .ai-stage-pill {
+    background: #1e293b;
+    border-color: #334155;
+    color: #94a3b8;
+}
+
+#page-container.dark-mode .ai-career-showcase {
+    background: #1e293b;
+    border-color: #334155;
+}
+
+#page-container.dark-mode .ai-intro-box {
+    background: #172554;
+    border-color: #1e40af;
+    color: #dbeafe;
+}
+
+#page-container.dark-mode .ai-job-card {
+    background: #0f172a;
+    border-color: #334155;
+}
+
+#page-container.dark-mode .ai-job-title {
+    color: #f8fafc;
+}
+
+#page-container.dark-mode .ai-why-box {
+    background: #1e293b;
+    border-color: #334155;
+    color: #cbd5e1;
+}
+
+#page-container.dark-mode .ai-skill-chip {
+    background: #172554;
+    border-color: #1d4ed8;
+    color: #93c5fd;
+}
+
+#page-container.dark-mode .ai-conclusion-box {
+    background: #064e3b;
+    border-color: #059669;
+    color: #d1fae5;
+}
+
+#page-container.dark-mode .btn-wiz-prev {
+    background: #0f172a;
+    border-color: #334155;
+    color: #e2e8f0;
+}
+
+#page-container.dark-mode .btn-wiz-prev .wiz-icon {
+    background: #1e293b;
+    color: #94a3b8;
+}
+
+/* ── 6. Responsive Breakpoints ── */
+@media (max-width: 767.98px) {
+    .ai-dropzone {
+        padding: 22px 16px;
+    }
+
+    .ai-career-header,
+    .ai-career-body {
+        padding: 16px;
+    }
+
+    .ai-copy-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .ai-jobs-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ai-file-pill .file-name {
+        max-width: 170px;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .ai-upload-actions {
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .ai-upload-btn,
+    .ai-file-pill {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .akila-wizard-footer {
+        flex-direction: column-reverse;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .akila-wizard-footer-right {
+        width: 100%;
+        margin-left: 0;
+        flex-direction: column;
+    }
+
+    .akila-wizard-footer .btn-wiz {
+        width: 100%;
+    }
+
+    .akila-wizard-footer .btn-wiz.is-hidden-step1 {
+        display: none !important;
+    }
+}

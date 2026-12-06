@@ -88,7 +88,34 @@ class AppServiceProvider extends ServiceProvider
                         }
                     }
 
-                    // 3) Job Applications status info
+                    // 3) Evaluasi & Pembinaan Akademik (Early Warning DO)
+                    if ($alumni) {
+                        $latestRisk = \App\Models\StudentRiskAssessment::where('alumni_id', $alumni->id)
+                            ->latest('updated_at')
+                            ->first();
+                        if ($latestRisk) {
+                            $ackDone = !empty($latestRisk->rule_results['student_acknowledgment']['acknowledged']);
+                            $isUrgent = $latestRisk->review_status === 'REFERRED' || $latestRisk->risk_level !== 'LOW' || !empty($latestRisk->reviewer_notes);
+                            array_unshift($notifications, [
+                                'icon' => $isUrgent ? 'fa-exclamation-triangle' : 'fa-graduation-cap',
+                                'color' => $latestRisk->risk_level === 'HIGH' ? 'text-danger' : ($isUrgent ? 'text-warning' : 'text-success'),
+                                'title' => $latestRisk->review_status === 'REFERRED'
+                                    ? 'Panggilan Pembinaan Akademik (' . $latestRisk->period_key . ')'
+                                    : 'Hasil Evaluasi Akademik Tersedia',
+                                'desc' => $latestRisk->reviewer_notes
+                                    ? \Illuminate\Support\Str::limit($latestRisk->reviewer_notes, 65)
+                                    : 'Klik untuk melihat status capaian studi & konfirmasi bimbingan.',
+                                'time' => $ackDone ? 'Terkonfirmasi' : 'Perlu Konfirmasi',
+                                'url' => route('alumni.academic-risk.index'),
+                                'unread' => !$ackDone,
+                            ]);
+                            if (!$ackDone) {
+                                $unreadCount++;
+                            }
+                        }
+                    }
+
+                    // 4) Job Applications status info
                     if ($alumni) {
                         $appliedJobsCount = \App\Models\JobApplication::where('alumni_id', $alumni->id)->count();
                         if ($appliedJobsCount > 0) {

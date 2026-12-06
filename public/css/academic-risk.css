@@ -1,0 +1,563 @@
+/* ==========================================================================
+   ACADEMIC EARLY WARNING (EWS) DESIGN SYSTEM
+   Shared tokens & components for Admin Prodi & Student Portal
+   ========================================================================== */
+
+.ews-advisory-banner {
+    background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+    border: 1px solid #fde68a;
+    border-left: 4px solid #f59e0b;
+    border-radius: 12px;
+    padding: 13px 18px;
+    color: #92400e;
+    font-size: 0.83rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* Summary Stat Cards */
+.ews-stat-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+    height: 100%;
+}
+
+.ews-stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+}
+
+.ews-stat-card.st-all::before  { background: #2563eb; }
+.ews-stat-card.st-low::before  { background: #10b981; }
+.ews-stat-card.st-med::before  { background: #f59e0b; }
+.ews-stat-card.st-high::before { background: #ef4444; }
+
+.ews-stat-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.88rem;
+}
+
+.ews-stat-icon.ic-blue  { background: #eff6ff; color: #2563eb; }
+.ews-stat-icon.ic-green { background: #dcfce7; color: #15803d; }
+.ews-stat-icon.ic-amber { background: #fef3c7; color: #b45309; }
+.ews-stat-icon.ic-red   { background: #fee2e2; color: #dc2626; }
+
+/* Soft Pill Badges (Explicit contrast, no Bootstrap opacity dependency) */
+.ews-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.ews-pill.pill-slate { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+.ews-pill.pill-red   { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+.ews-pill.pill-green { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
+.ews-pill.pill-blue  { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.ews-pill.pill-amber { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+
+/* Upload & Format Boxes */
+.ews-upload-zone {
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 12px;
+    background: #f8fafc;
+    padding: 16px 18px;
+    transition: all 0.2s ease;
+}
+
+.ews-upload-zone:hover {
+    border-color: #2563eb;
+    background: #eff6ff;
+}
+
+.ews-format-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px 16px;
+    height: 100%;
+}
+
+/* Assessment Card */
+.ews-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 20px 22px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+}
+
+.ews-card.level-HIGH   { border-left: 4px solid #ef4444; }
+.ews-card.level-MEDIUM { border-left: 4px solid #f59e0b; }
+.ews-card.level-LOW    { border-left: 4px solid #10b981; }
+
+.ews-verdict {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+.ews-verdict.v-high   { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+.ews-verdict.v-medium { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+.ews-verdict.v-low    { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+
+/* Metric Chips */
+.ews-metric-chip {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 8px 12px;
+    min-width: 110px;
+}
+
+.ews-metric-chip .lbl {
+    font-size: 0.67rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    font-weight: 700;
+}
+
+.ews-metric-chip .val {
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+/* Analysis & Guidance Callouts */
+.ews-analysis-box {
+    background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+    border: 1px solid #dbeafe;
+    border-radius: 12px;
+    padding: 15px 18px;
+    margin-top: 14px;
+}
+
+.ews-guidance-box {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-left: 4px solid #d97706;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-top: 14px;
+}
+
+.ews-ack-banner {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.8rem;
+    color: #065f46;
+    margin-top: 12px;
+}
+
+/* Action Buttons */
+.ews-btn-wa {
+    background: #ecfdf5;
+    color: #047857 !important;
+    border: 1px solid #a7f3d0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 8px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.18s ease;
+}
+
+.ews-btn-wa:hover {
+    background: #10b981;
+    color: #ffffff !important;
+    border-color: #10b981;
+}
+
+.ews-btn-email {
+    background: #eff6ff;
+    color: #1d4ed8 !important;
+    border: 1px solid #bfdbfe;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.ews-btn-email:hover {
+    background: #2563eb;
+    color: #ffffff !important;
+    border-color: #2563eb;
+}
+
+.ews-email-card {
+    position: relative;
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 26px 26px 22px;
+    max-width: 500px;
+    width: 100%;
+    text-align: left;
+    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
+    border: 1px solid #e2e8f0;
+    animation: ewsPopIn 0.22s ease-out;
+}
+
+.ews-email-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #2563eb;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    flex-shrink: 0;
+}
+
+.ews-btn-primary-send {
+    background: #2563eb;
+    color: #ffffff;
+    border: 1px solid #2563eb;
+    border-radius: 10px;
+    padding: 9px 16px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.ews-btn-primary-send:hover {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+}
+
+/* Loading Overlay */
+.ews-loading-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(4px);
+    z-index: 2050;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+
+.ews-loading-backdrop.show { display: flex; }
+
+.ews-loading-card {
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 28px 32px;
+    max-width: 440px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+    animation: ewsPopIn 0.25s ease-out;
+}
+
+/* Dokumen dengan garis pemindai */
+.ews-scan-doc {
+    position: relative;
+    width: 72px;
+    height: 88px;
+    margin: 0 auto;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+    border: 1px solid #bfdbfe;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #2563eb;
+    font-size: 2rem;
+    overflow: hidden;
+}
+
+.ews-scan-line {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    height: 3px;
+    border-radius: 3px;
+    background: #10b981;
+    box-shadow: 0 0 10px 2px rgba(16, 185, 129, 0.6);
+    animation: ewsScan 1.6s ease-in-out infinite;
+}
+
+/* Progress bar */
+.ews-progress {
+    height: 6px;
+    border-radius: 99px;
+    background: #f1f5f9;
+    overflow: hidden;
+}
+
+.ews-progress-bar {
+    height: 100%;
+    width: 0;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #2563eb, #10b981);
+    transition: width 0.6s ease;
+}
+
+/* Daftar tahapan */
+.ews-steps {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    text-align: left;
+    font-size: 0.8rem;
+}
+
+.ews-steps li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    color: #94a3b8;
+    transition: all 0.25s ease;
+}
+
+.ews-step-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid #cbd5e1;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ews-steps li.active {
+    color: #1e3a8a;
+    font-weight: 700;
+    background: #eff6ff;
+}
+
+.ews-steps li.active .ews-step-dot {
+    border-color: #2563eb;
+    border-top-color: transparent;
+    animation: ewsSpin 0.8s linear infinite;
+}
+
+.ews-steps li.done {
+    color: #047857;
+}
+
+.ews-steps li.done .ews-step-dot {
+    border-color: #10b981;
+    background: #10b981;
+}
+
+.ews-steps li.done .ews-step-dot::after {
+    content: '\2713';
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 800;
+}
+
+@keyframes ewsScan {
+    0%, 100% { top: 8px; }
+    50% { top: calc(100% - 11px); }
+}
+
+@keyframes ewsSpin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes ewsPopIn {
+    from { opacity: 0; transform: scale(0.94); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+/* Delete Confirmation Modal */
+.ews-delete-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(4px);
+    z-index: 2060;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+
+.ews-delete-backdrop.show {
+    display: flex;
+}
+
+.ews-delete-card {
+    position: relative;
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 28px 26px 24px;
+    max-width: 420px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
+    border: 1px solid #e2e8f0;
+    animation: ewsPopIn 0.22s ease-out;
+}
+
+.ews-delete-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #64748b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.ews-delete-close:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+.ews-delete-icon {
+    width: 62px;
+    height: 62px;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+    background: #fef2f2;
+    border: 2px solid #fecaca;
+    color: #dc2626;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.45rem;
+    animation: ewsPulseDanger 2s ease-in-out infinite;
+}
+
+@keyframes ewsPulseDanger {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.22); }
+    50% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+}
+
+.ews-delete-preview {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 3px solid #ef4444;
+    border-radius: 10px;
+    padding: 10px 14px;
+}
+
+.ews-btn-cancel {
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.ews-btn-cancel:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+.ews-btn-danger {
+    background: #dc2626;
+    color: #ffffff;
+    border: 1px solid #dc2626;
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.ews-btn-danger:hover {
+    background: #b91c1c;
+    border-color: #b91c1c;
+}
+
+/* Dark Mode Overrides */
+#page-container.dark-mode .ews-stat-card,
+#page-container.dark-mode .ews-card,
+#page-container.dark-mode .ews-format-box,
+#page-container.dark-mode .ews-loading-card,
+#page-container.dark-mode .ews-delete-card,
+#page-container.dark-mode .ews-email-card {
+    background: #1e293b !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+#page-container.dark-mode .ews-metric-chip,
+#page-container.dark-mode .ews-analysis-box,
+#page-container.dark-mode .ews-delete-preview,
+#page-container.dark-mode .ews-scan-doc,
+#page-container.dark-mode .ews-email-card input,
+#page-container.dark-mode .ews-email-card textarea {
+    background: #0f172a !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    color: #f8fafc !important;
+}
+
+#page-container.dark-mode .ews-metric-chip .val,
+#page-container.dark-mode .ews-delete-card h5,
+#page-container.dark-mode .ews-loading-card h5,
+#page-container.dark-mode .ews-email-card h5,
+#page-container.dark-mode .ews-email-card label {
+    color: #f8fafc !important;
+}
+
+#page-container.dark-mode .ews-steps li.active {
+    background: rgba(37, 99, 235, 0.18) !important;
+    color: #93c5fd !important;
+}
+
+#page-container.dark-mode .ews-btn-cancel {
+    background: #334155 !important;
+    border-color: #475569 !important;
+    color: #f8fafc !important;
+}

@@ -60,6 +60,8 @@ Route::middleware(['auth', 'cekrole:admin,superadmin'])->group(function () {
         Route::get('/', [\App\Http\Controllers\AcademicRiskController::class, 'index'])->name('index');
         Route::post('/import', [\App\Http\Controllers\AcademicRiskController::class, 'import'])->name('import');
         Route::patch('/{assessment}/review', [\App\Http\Controllers\AcademicRiskController::class, 'review'])->name('review');
+        Route::post('/{assessment}/send-email', [\App\Http\Controllers\AcademicRiskController::class, 'sendEmail'])->name('send-email');
+        Route::get('/{assessment}/print', [\App\Http\Controllers\AcademicRiskController::class, 'printLetter'])->name('print');
         Route::delete('/{assessment}', [\App\Http\Controllers\AcademicRiskController::class, 'destroy'])->name('destroy');
     });
 
@@ -108,6 +110,14 @@ Route::middleware(['auth', 'cekrole:alumni'])->group(function () {
     // Alumni CV & Evaluasi Atasan routes
     Route::get('/profil/cv', [AlumniCvController::class, 'index'])->name('profile.cv');
     Route::get('/evaluasi-atasan', [\App\Http\Controllers\SupervisorQuestionnaireController::class, 'myEvaluation'])->name('alumni.evaluasi-atasan');
+
+    // Evaluasi & Pembinaan Akademik (Portal Mahasiswa)
+    Route::prefix('/evaluasi-akademik')->name('alumni.academic-risk.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\StudentAcademicRiskController::class, 'index'])->name('index');
+        Route::post('/self-check', [\App\Http\Controllers\StudentAcademicRiskController::class, 'selfCheck'])->name('self-check');
+        Route::post('/{assessment}/acknowledge', [\App\Http\Controllers\StudentAcademicRiskController::class, 'acknowledge'])->name('acknowledge');
+        Route::get('/{assessment}/print', [\App\Http\Controllers\StudentAcademicRiskController::class, 'printLetter'])->name('print');
+    });
 
     // Alumni Job Board routes (riwayat lamaran)
     Route::get('/alumni/loker', [\App\Http\Controllers\JobVacancyController::class, 'alumniIndex'])->name('alumni.loker.index');

@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\AcademicRiskNotificationMail;
 use App\Models\Alumni;
 use App\Models\StudentRiskAssessment;
 use App\Services\AcademicRiskAssessmentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Throwable;
 
@@ -14,7 +17,8 @@ class AcademicRiskController extends Controller
 {
     public function index(Request $request)
     {
-        $query = StudentRiskAssessment::with(['alumni', 'reviewer'])->latest('updated_at');
+        $query = StudentRiskAssessment::with(['alumni.users', 'reviewer'])->latest('updated_at');
+
         if ($request->filled('period_key')) {
             $query->where('period_key', $request->string('period_key'));
         }
@@ -45,271 +49,18 @@ class AcademicRiskController extends Controller
         ]);
 
         if ($validator->fails()) {
-            if ($request->expectsJson()) {
-                return response()->json(['message' => 'Data impor tidak valid.', 'errors' => $validator->errors()], 422);
-            }
-            return back()->withErrors($validator)->withInput();
+            return $request->expectsJson()
+                ? response()->json(['message' => 'Data impor tidak valid.', 'errors' => $validator->errors()], 422)
+                : back()->withErrors($validator)->withInput();
         }
 
         $periodKey = trim($request->string('period_key')->toString());
-        $uploadedFile = $request->file('file');
-        $extension = strtolower((string) $uploadedFile->getClientOriginalExtension());
+        $file = $request->file('file');
+        $ext = strtolower((string) $file->getClientOriginalExtension());
 
-        if ($extension === 'pdf') {
-            return $this->handlePdfImport($request, $service, $uploadedFile, $periodKey);
-        }
-
-        return $this->handleSpreadsheetImport($request, $service, $uploadedFile, $periodKey);
-    }
-
-    /**
-     * Impor & Prediksi Risiko DO dari PDF Transkrip Nilai / KHS menggunakan DeepSeek AI
-     */
-    private function handlePdfImport(Request $request, AcademicRiskAssessmentService $service, $uploadedFile, string $periodKey)
-    {
-        $realPath = $uploadedFile->getRealPath();
-        $originalName = $uploadedFile->getClientOriginalName();
-
-        $pdfText = $service->extractTextFromPdf($realPath);
-        if ($pdfText === '') {
-            $msg = 'Teks pada file PDF tidak dapat dibaca. Pastikan file Transkrip Nilai / KHS tidak terproteksi password atau rusak.';
-            return $request->expectsJson()
-                ? response()->json(['message' => $msg], 422)
-                : back()->with('error', $msg)->withInput();
-        }
-
-        $extracted = $service->extractAndAnalyzePdfTranscript($pdfText, $originalName);
-        $students = $extracted['students'] ?? [];
-        $modelUsed = $extracted['model_used'] ?? config('services.deepseek.model', 'DeepSeek AI');
-
-        if (empty($students)) {
-            $msg = 'Data nilai akademik tidak ditemukan di dalam dokumen PDF.';
-            return $request->expectsJson()
-                ? response()->json(['message' => $msg], 422)
-                : back()->with('error', $msg)->withInput();
-        }
-
-        $processed = 0;
-        $results = [];
-
-        foreach ($students as $studentData) {
-            $rawNim = trim((string) ($studentData['nim'] ?? ''));
-            $nama = trim((string) ($studentData['nama_lengkap'] ?? 'Mahasiswa Transkrip'));
-            $alumni = $this->resolveOrCreateStudentRecord($rawNim, $nama, $studentData);
-
-            $sksLulus = max(0, (float) ($studentData['sks_lulus'] ?? 0));
-            $semesterAktif = max(1, (int) ($studentData['semester_aktif'] ?? max(1, ceil($sksLulus / 20))));
-            $ipk = max(0.0, min(4.0, (float) ($studentData['ipk'] ?? 0)));
-            $ips = max(0.0, min(4.0, (float) ($studentData['ips'] ?? $ipk)));
-            $deCount = max(0, (int) ($studentData['mk_wajib_d_e_count'] ?? 0));
-            $sisaSksNonSkripsi = isset($studentData['sisa_sks_non_skripsi'])
-                ? max(0, (float) $studentData['sisa_sks_non_skripsi'])
-                : max(0, 138 - $sksLulus);
-
-            $input = [
-                'source_type' => 'PDF Transkrip',
-                'source_file' => $originalName,
-                'nim_asli' => $rawNim !== '' && $rawNim !== '0' ? $rawNim : (string) $alumni->nim,
-                'semester_aktif' => $semesterAktif,
-                'leave_semesters_count' => max(0, (int) ($studentData['leave_semesters_count'] ?? 0)),
-                'sks_lulus' => $sksLulus,
-                'ipk' => $ipk,
-                'ips' => $ips,
-                'status_periode' => strtoupper(trim((string) ($studentData['status_periode'] ?? 'AKTIF'))),
-                'mk_wajib_d_e_count' => $deCount,
-                'skripsi_diprogramkan' => filter_var($studentData['skripsi_diprogramkan'] ?? ($sksLulus >= 120), FILTER_VALIDATE_BOOLEAN),
-                'sisa_sks_non_skripsi' => $sisaSksNonSkripsi,
-            ];
-
-            $ruleAssessment = $service->assess($input);
-            $aiPrediction = $service->normalizeAiPrediction($studentData, $ruleAssessment, $input, $modelUsed);
-
-            // Selaraskan risk_level jika DeepSeek mendeteksi potensi DO tinggi dari transkrip
-            $finalRiskLevel = $ruleAssessment['risk_level'];
-            if ($aiPrediction['do_probability'] >= 65 && $finalRiskLevel !== 'HIGH') {
-                $finalRiskLevel = 'HIGH';
-            } elseif ($aiPrediction['do_probability'] >= 35 && $finalRiskLevel === 'LOW') {
-                $finalRiskLevel = 'MEDIUM';
-            }
-            $ruleAssessment['risk_level'] = $finalRiskLevel;
-            $ruleAssessment['ai_prediction'] = $aiPrediction;
-
-            DB::transaction(function () use ($alumni, $periodKey, $input, $finalRiskLevel, $ruleAssessment) {
-                StudentRiskAssessment::updateOrCreate(
-                    ['alumni_id' => $alumni->id, 'period_key' => $periodKey],
-                    [
-                        'period_inputs' => $input,
-                        'risk_level' => $finalRiskLevel,
-                        'rule_results' => $ruleAssessment,
-                    ]
-                );
-            });
-
-            $results[] = [
-                'nim' => $alumni->nim,
-                'nama' => $alumni->nama_lengkap,
-                'risk_level' => $finalRiskLevel,
-                'ai_prediction' => $aiPrediction,
-            ];
-            $processed++;
-        }
-
-        if ($request->expectsJson()) {
-            return response()->json([
-                'message' => "Transkrip PDF berhasil dianalisis ({$processed} mahasiswa dinilai).",
-                'period_key' => $periodKey,
-                'processed' => $processed,
-                'assessments' => $results,
-            ]);
-        }
-
-        return redirect()
-            ->route('admin.prediksi.academic-risk.index', ['period_key' => $periodKey])
-            ->with('success', "Berhasil mengekstrak transkrip nilai PDF & memprediksi kemungkinan DO ({$processed} mahasiswa dinilai).");
-    }
-
-    /**
-     * Impor & Prediksi Risiko DO dari CSV / Excel menggunakan Rule Engine + DeepSeek AI
-     */
-    private function handleSpreadsheetImport(Request $request, AcademicRiskAssessmentService $service, $uploadedFile, string $periodKey)
-    {
-        try {
-            $sheet = IOFactory::load($uploadedFile->getRealPath())->getActiveSheet();
-            $rows = $sheet->toArray(null, true, true, false);
-        } catch (Throwable $e) {
-            $msg = 'File CSV/XLSX tidak dapat dibaca: ' . $e->getMessage();
-            return $request->expectsJson() ? response()->json(['message' => $msg], 422) : back()->with('error', $msg);
-        }
-
-        if (count($rows) < 2) {
-            $msg = 'File CSV/Excel harus memiliki baris header dan minimal 1 baris data mahasiswa.';
-            return $request->expectsJson() ? response()->json(['message' => $msg], 422) : back()->with('error', $msg);
-        }
-
-        $headers = array_map(fn ($h) => strtolower(trim((string) $h)), array_shift($rows));
-        $required = ['nim', 'semester_aktif', 'leave_semesters_count', 'sks_lulus', 'ipk', 'ips', 'status_periode'];
-        $missing = array_values(array_diff($required, $headers));
-        if ($missing) {
-            $msg = 'Kolom wajib tidak lengkap. Kolom yang kurang: ' . implode(', ', $missing);
-            return $request->expectsJson()
-                ? response()->json(['message' => $msg, 'missing_columns' => $missing], 422)
-                : back()->with('error', $msg);
-        }
-
-        $preparedBatch = [];
-        $errors = [];
-
-        foreach ($rows as $index => $values) {
-            if (count(array_filter($values, fn ($v) => $v !== null && trim((string) $v) !== '')) === 0) {
-                continue;
-            }
-            $row = array_combine($headers, array_pad(array_slice($values, 0, count($headers)), count($headers), null));
-            $line = $index + 2;
-
-            $validator = validator($row, [
-                'nim' => ['required'],
-                'semester_aktif' => ['required', 'integer', 'min:1'],
-                'leave_semesters_count' => ['required', 'integer', 'min:0'],
-                'sks_lulus' => ['required', 'numeric', 'min:0'],
-                'ipk' => ['required', 'numeric', 'between:0,4'],
-                'ips' => ['required', 'numeric', 'between:0,4'],
-                'ips_sebelumnya' => ['nullable', 'numeric', 'between:0,4'],
-                'semester_cuti' => ['nullable', 'integer', 'min:0'],
-                'consecutive_inactive_semesters' => ['nullable', 'integer', 'min:0'],
-                'skripsi_diprogramkan' => ['nullable'],
-                'status_periode' => ['required', 'string', 'max:100'],
-                'mk_wajib_d_e_count' => ['nullable', 'integer', 'min:0'],
-                'sisa_sks_non_skripsi' => ['nullable', 'numeric', 'min:0'],
-            ]);
-
-            if ($validator->fails()) {
-                $errors[] = "Baris {$line} (NIM " . ($row['nim'] ?? '-') . '): ' . implode(', ', $validator->errors()->all());
-                continue;
-            }
-
-            $rawNim = trim((string) $row['nim']);
-            $nama = trim((string) ($row['nama'] ?? $row['nama_lengkap'] ?? ''));
-            $alumni = $this->resolveOrCreateStudentRecord($rawNim, $nama ?: ('Mahasiswa ' . $rawNim), $row);
-
-            $input = array_intersect_key($row, array_flip([
-                'semester_aktif', 'leave_semesters_count', 'sks_lulus', 'ipk', 'ips',
-                'status_periode', 'semester_cuti', 'ips_sebelumnya', 'mk_wajib_d_e_count',
-                'skripsi_diprogramkan', 'sisa_sks_non_skripsi', 'consecutive_inactive_semesters',
-            ]));
-            $input['skripsi_diprogramkan'] = filter_var($input['skripsi_diprogramkan'] ?? false, FILTER_VALIDATE_BOOLEAN);
-            $input['source_type'] = 'CSV / Excel';
-            $input['source_file'] = $uploadedFile->getClientOriginalName();
-            $input['nim_asli'] = $rawNim;
-
-            $ruleAssessment = $service->assess($input);
-
-            $preparedBatch[$line] = [
-                'alumni' => $alumni,
-                'nim' => $rawNim,
-                'nama' => $alumni->nama_lengkap,
-                'input' => $input,
-                'assessment' => $ruleAssessment,
-            ];
-        }
-
-        if (empty($preparedBatch)) {
-            $errMsg = 'Tidak ada baris valid yang dapat diproses. ' . implode(' | ', array_slice($errors, 0, 3));
-            return $request->expectsJson()
-                ? response()->json(['message' => $errMsg, 'errors' => $errors], 422)
-                : back()->with('error', $errMsg);
-        }
-
-        // Prediksi kemungkinan DO untuk seluruh baris sekaligus menggunakan DeepSeek AI
-        $aiPredictions = $service->enrichAssessmentsWithDeepSeek($preparedBatch);
-
-        $success = 0;
-        $results = [];
-
-        foreach ($preparedBatch as $line => $item) {
-            $alumni = $item['alumni'];
-            $input = $item['input'];
-            $assessment = $item['assessment'];
-            $aiPred = $aiPredictions[$line] ?? $service->normalizeAiPrediction(null, $assessment, $input, 'Rule Engine');
-
-            $assessment['ai_prediction'] = $aiPred;
-
-            DB::transaction(function () use ($alumni, $periodKey, $input, $assessment) {
-                StudentRiskAssessment::updateOrCreate(
-                    ['alumni_id' => $alumni->id, 'period_key' => $periodKey],
-                    [
-                        'period_inputs' => $input,
-                        'risk_level' => $assessment['risk_level'],
-                        'rule_results' => $assessment,
-                    ]
-                );
-            });
-
-            $results[] = [
-                'nim' => $item['nim'],
-                'nama' => $alumni->nama_lengkap,
-                'risk_level' => $assessment['risk_level'],
-                'ai_prediction' => $aiPred,
-            ];
-            $success++;
-        }
-
-        $summaryMsg = "Impor & prediksi AI selesai: {$success} mahasiswa berhasil dianalisis untuk periode {$periodKey}."
-            . (count($errors) > 0 ? ' (' . count($errors) . ' baris dilewati).' : '');
-
-        if ($request->expectsJson()) {
-            return response()->json([
-                'message' => $summaryMsg,
-                'period_key' => $periodKey,
-                'processed' => $success,
-                'error_count' => count($errors),
-                'errors' => $errors,
-                'assessments' => $results,
-            ]);
-        }
-
-        return redirect()
-            ->route('admin.prediksi.academic-risk.index', ['period_key' => $periodKey])
-            ->with('success', $summaryMsg);
+        return $ext === 'pdf'
+            ? $this->importPdf($request, $service, $file, $periodKey)
+            : $this->importSpreadsheet($request, $service, $file, $periodKey);
     }
 
     public function review(Request $request, StudentRiskAssessment $assessment)
@@ -317,24 +68,101 @@ class AcademicRiskController extends Controller
         $validator = validator($request->all(), [
             'review_status' => ['required', 'in:PENDING,REVIEWED,REFERRED,CLOSED'],
             'reviewer_notes' => ['nullable', 'string', 'max:5000'],
+            'contact_wa' => ['nullable', 'string', 'max:30'],
         ]);
 
         if ($validator->fails()) {
-            if ($request->expectsJson()) {
-                return response()->json(['message' => 'Data tinjauan tidak valid.', 'errors' => $validator->errors()], 422);
-            }
-            return back()->withErrors($validator)->withInput();
+            return $request->expectsJson()
+                ? response()->json(['message' => 'Data tinjauan tidak valid.', 'errors' => $validator->errors()], 422)
+                : back()->withErrors($validator)->withInput();
         }
 
-        $assessment->update($validator->validated() + [
+        $inputs = $assessment->period_inputs ?? [];
+        if ($request->filled('contact_wa')) {
+            $phone = trim($request->string('contact_wa')->toString());
+            $inputs['contact_wa'] = $phone;
+            if ($assessment->alumni && empty($assessment->alumni->no_hp)) {
+                $assessment->alumni->update(['no_hp' => $phone]);
+            }
+        }
+
+        $assessment->update([
+            'review_status' => $request->string('review_status')->toString(),
+            'reviewer_notes' => $request->input('reviewer_notes'),
+            'period_inputs' => $inputs,
             'reviewer_id' => $request->user()->id,
             'reviewed_at' => now(),
         ]);
 
-        if ($request->expectsJson()) {
-            return response()->json($assessment->load(['alumni', 'reviewer']));
+        return $request->expectsJson()
+            ? response()->json($assessment->load(['alumni', 'reviewer']))
+            : back()->with('success', 'Tinjauan & catatan pembinaan mahasiswa berhasil disimpan.');
+    }
+
+    /**
+     * Kirim notifikasi hasil evaluasi & catatan pembinaan akademik melalui SMTP (.env MAIL_*).
+     */
+    public function sendEmail(Request $request, StudentRiskAssessment $assessment)
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'subject' => ['required', 'string', 'max:200'],
+            'message_note' => ['nullable', 'string', 'max:5000'],
+        ], [
+            'email.required' => 'Alamat email tujuan wajib diisi.',
+            'email.email' => 'Format alamat email tujuan tidak valid.',
+        ]);
+
+        $assessment->load(['alumni.users', 'reviewer']);
+        $recipientEmail = trim($validated['email']);
+        $subject = trim($validated['subject']);
+        $suppliedNote = trim((string) ($validated['message_note'] ?? ''));
+        $note = $suppliedNote ?: trim((string) $assessment->reviewer_notes) ?: 'Mohon segera menjadwalkan konsultasi akademik bersama Dosen Pembimbing Akademik (DPA).';
+
+        try {
+            Mail::to($recipientEmail)->send(new AcademicRiskNotificationMail(
+                $assessment,
+                $note,
+                $subject,
+                url('/evaluasi-akademik')
+            ));
+
+            $inputs = $assessment->period_inputs ?? [];
+            $inputs['contact_email'] = $recipientEmail;
+
+            $results = $assessment->rule_results ?? [];
+            $results['last_email_sent'] = [
+                'to' => $recipientEmail,
+                'sent_at' => now()->toDateTimeString(),
+                'by' => $request->user()->username ?? $request->user()->email,
+            ];
+
+            $assessment->update([
+                'period_inputs' => $inputs,
+                'rule_results' => $results,
+                'reviewer_notes' => $suppliedNote !== '' ? $suppliedNote : $assessment->reviewer_notes,
+                'reviewer_id' => $request->user()->id,
+                'reviewed_at' => $assessment->reviewed_at ?? now(),
+            ]);
+
+            return back()->with('success', "Email evaluasi & arahan pembinaan berhasil dikirim ke {$recipientEmail}.");
+        } catch (Throwable $e) {
+            Log::error('Gagal mengirim email evaluasi akademik: ' . $e->getMessage(), [
+                'assessment_id' => $assessment->id,
+                'email' => $recipientEmail,
+            ]);
+
+            return back()->with('error', "Gagal mengirim email ke {$recipientEmail}: " . $e->getMessage());
         }
-        return back()->with('success', 'Tinjauan tindak lanjut mahasiswa berhasil disimpan.');
+    }
+
+    /**
+     * Cetak Lembar Evaluasi & Panggilan Pembinaan Akademik resmi ber-kop Universitas Harkat Negeri.
+     */
+    public function printLetter(StudentRiskAssessment $assessment)
+    {
+        $assessment->load(['alumni.users', 'reviewer']);
+        return view('admin.prediksi.academic-risk-print', compact('assessment'));
     }
 
     public function destroy(StudentRiskAssessment $assessment)
@@ -343,24 +171,179 @@ class AcademicRiskController extends Controller
         return back()->with('success', 'Data penilaian risiko akademik berhasil dihapus.');
     }
 
-    /**
-     * Temukan data mahasiswa berdasarkan NIM, atau buat entri mahasiswa aktif baru secara otomatis
-     * agar impor Transkrip PDF / CSV mahasiswa aktif tidak gagal ketika NIM belum terdaftar di tabel alumni.
-     */
-    private function resolveOrCreateStudentRecord(string $rawNim, string $nama, array $meta = []): Alumni
+    private function importPdf(Request $request, AcademicRiskAssessmentService $service, $file, string $periodKey)
+    {
+        $students = $service->parseAndPredictFromPdf($file->getRealPath(), $file->getClientOriginalName());
+        if (empty($students)) {
+            $msg = 'Teks transkrip PDF tidak dapat dibaca. Pastikan dokumen tidak terproteksi password atau rusak.';
+            return $request->expectsJson() ? response()->json(['message' => $msg], 422) : back()->with('error', $msg);
+        }
+
+        $processed = 0;
+        $results = [];
+
+        foreach ($students as $st) {
+            $rawNim = trim((string) ($st['nim'] ?? ''));
+            $nama = trim((string) ($st['nama_lengkap'] ?? 'Mahasiswa Transkrip'));
+            $alumni = $this->resolveOrCreateStudent($rawNim, $nama, $st);
+
+            $sks = max(0, (float) ($st['sks_lulus'] ?? 0));
+            $sem = max(1, (int) ($st['semester_aktif'] ?? max(1, ceil($sks / 20))));
+            $ipk = max(0.0, min(4.0, (float) ($st['ipk'] ?? 0)));
+            $ips = max(0.0, min(4.0, (float) ($st['ips'] ?? $ipk)));
+
+            $input = [
+                'source_type' => 'PDF Transkrip',
+                'source_file' => $file->getClientOriginalName(),
+                'nim_asli' => ($rawNim !== '' && $rawNim !== '0') ? $rawNim : (string) $alumni->nim,
+                'semester_aktif' => $sem,
+                'leave_semesters_count' => max(0, (int) ($st['leave_semesters_count'] ?? 0)),
+                'sks_lulus' => $sks,
+                'ipk' => $ipk,
+                'ips' => $ips,
+                'status_periode' => strtoupper(trim((string) ($st['status_periode'] ?? 'AKTIF'))),
+                'mk_wajib_d_e_count' => max(0, (int) ($st['mk_wajib_d_e_count'] ?? 0)),
+                'daftar_mk_d_e' => $st['daftar_mk_d_e'] ?? [],
+                'total_mk_terbaca' => $st['total_mk_terbaca'] ?? null,
+                'skripsi_diprogramkan' => filter_var($st['skripsi_diprogramkan'] ?? ($sks >= 120), FILTER_VALIDATE_BOOLEAN),
+                'sisa_sks_non_skripsi' => isset($st['sisa_sks_non_skripsi']) ? max(0, (float) $st['sisa_sks_non_skripsi']) : max(0, 138 - $sks),
+            ];
+
+            $ruleRes = $service->assess($input);
+            $aiPred = $service->normalizePrediction($st, $ruleRes, $input);
+
+            $finalRisk = $ruleRes['risk_level'];
+            if ($aiPred['do_probability'] >= 65 && $finalRisk !== 'HIGH') {
+                $finalRisk = 'HIGH';
+            } elseif ($aiPred['do_probability'] >= 35 && $finalRisk === 'LOW') {
+                $finalRisk = 'MEDIUM';
+            }
+            $ruleRes['risk_level'] = $finalRisk;
+            $ruleRes['ai_prediction'] = $aiPred;
+
+            $this->persistAssessment($alumni->id, $periodKey, $input, $finalRisk, $ruleRes);
+            $results[] = ['nim' => $input['nim_asli'], 'nama' => $alumni->nama_lengkap, 'risk_level' => $finalRisk, 'ai_prediction' => $aiPred];
+            $processed++;
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => "Transkrip PDF berhasil dianalisis ({$processed} mahasiswa dinilai).", 'processed' => $processed, 'assessments' => $results]);
+        }
+
+        return redirect()
+            ->route('admin.prediksi.academic-risk.index', ['period_key' => $periodKey])
+            ->with('success', "Berhasil mengekstrak transkrip nilai PDF & memprediksi kemungkinan DO ({$processed} mahasiswa dinilai).");
+    }
+
+    private function importSpreadsheet(Request $request, AcademicRiskAssessmentService $service, $file, string $periodKey)
+    {
+        try {
+            $rows = IOFactory::load($file->getRealPath())->getActiveSheet()->toArray(null, true, true, false);
+        } catch (Throwable $e) {
+            $msg = 'File CSV/XLSX tidak dapat dibaca: ' . $e->getMessage();
+            return $request->expectsJson() ? response()->json(['message' => $msg], 422) : back()->with('error', $msg);
+        }
+
+        if (count($rows) < 2) {
+            $msg = 'File CSV/Excel harus memiliki header dan minimal 1 baris data mahasiswa.';
+            return $request->expectsJson() ? response()->json(['message' => $msg], 422) : back()->with('error', $msg);
+        }
+
+        $headers = array_map(fn ($h) => strtolower(trim((string) $h)), array_shift($rows));
+        $required = ['nim', 'semester_aktif', 'leave_semesters_count', 'sks_lulus', 'ipk', 'ips', 'status_periode'];
+        $missing = array_values(array_diff($required, $headers));
+        if ($missing) {
+            $msg = 'Kolom wajib tidak lengkap. Kurang: ' . implode(', ', $missing);
+            return $request->expectsJson() ? response()->json(['message' => $msg, 'missing_columns' => $missing], 422) : back()->with('error', $msg);
+        }
+
+        $batch = [];
+        $errors = [];
+
+        foreach ($rows as $idx => $values) {
+            if (count(array_filter($values, fn ($v) => $v !== null && trim((string) $v) !== '')) === 0) {
+                continue;
+            }
+            $row = array_combine($headers, array_pad(array_slice($values, 0, count($headers)), count($headers), null));
+            $line = $idx + 2;
+
+            $v = validator($row, [
+                'nim' => ['required'], 'semester_aktif' => ['required', 'integer', 'min:1'],
+                'leave_semesters_count' => ['required', 'integer', 'min:0'], 'sks_lulus' => ['required', 'numeric', 'min:0'],
+                'ipk' => ['required', 'numeric', 'between:0,4'], 'ips' => ['required', 'numeric', 'between:0,4'],
+                'status_periode' => ['required', 'string', 'max:100'],
+            ]);
+            if ($v->fails()) {
+                $errors[] = "Baris {$line}: " . implode(', ', $v->errors()->all());
+                continue;
+            }
+
+            $rawNim = trim((string) $row['nim']);
+            $nama = trim((string) ($row['nama'] ?? $row['nama_lengkap'] ?? ''));
+            $alumni = $this->resolveOrCreateStudent($rawNim, $nama ?: ('Mahasiswa ' . $rawNim), $row);
+
+            $input = array_intersect_key($row, array_flip([
+                'semester_aktif', 'leave_semesters_count', 'sks_lulus', 'ipk', 'ips',
+                'status_periode', 'semester_cuti', 'ips_sebelumnya', 'mk_wajib_d_e_count',
+                'skripsi_diprogramkan', 'sisa_sks_non_skripsi', 'consecutive_inactive_semesters',
+            ]));
+            $input['skripsi_diprogramkan'] = filter_var($input['skripsi_diprogramkan'] ?? false, FILTER_VALIDATE_BOOLEAN);
+            $input['source_type'] = 'CSV / Excel';
+            $input['source_file'] = $file->getClientOriginalName();
+            $input['nim_asli'] = $rawNim;
+
+            $batch[$line] = ['alumni' => $alumni, 'nim' => $rawNim, 'nama' => $alumni->nama_lengkap, 'input' => $input, 'assessment' => $service->assess($input)];
+        }
+
+        if (empty($batch)) {
+            $errMsg = 'Tidak ada baris valid yang dapat diproses. ' . implode(' | ', array_slice($errors, 0, 3));
+            return $request->expectsJson() ? response()->json(['message' => $errMsg], 422) : back()->with('error', $errMsg);
+        }
+
+        $aiMap = $service->enrichBatch($batch);
+        $success = 0;
+
+        foreach ($batch as $line => $item) {
+            $res = $item['assessment'];
+            $res['ai_prediction'] = $aiMap[$line] ?? $service->normalizePrediction(null, $res, $item['input']);
+            $this->persistAssessment($item['alumni']->id, $periodKey, $item['input'], $res['risk_level'], $res);
+            $success++;
+        }
+
+        $msg = "Impor & prediksi selesai: {$success} mahasiswa dianalisis untuk periode {$periodKey}." . ($errors ? ' (' . count($errors) . ' baris dilewati).' : '');
+        return $request->expectsJson()
+            ? response()->json(['message' => $msg, 'processed' => $success, 'error_count' => count($errors)])
+            : redirect()->route('admin.prediksi.academic-risk.index', ['period_key' => $periodKey])->with('success', $msg);
+    }
+
+    private function persistAssessment(int $alumniId, string $periodKey, array $input, string $riskLevel, array $ruleResults): void
+    {
+        DB::transaction(function () use ($alumniId, $periodKey, $input, $riskLevel, $ruleResults) {
+            $existing = StudentRiskAssessment::where('alumni_id', $alumniId)->where('period_key', $periodKey)->first();
+            if ($existing) {
+                if (!empty($existing->period_inputs['contact_wa']) && empty($input['contact_wa'])) {
+                    $input['contact_wa'] = $existing->period_inputs['contact_wa'];
+                }
+                if (!empty($existing->rule_results['student_acknowledgment'])) {
+                    $ruleResults['student_acknowledgment'] = $existing->rule_results['student_acknowledgment'];
+                }
+            }
+            StudentRiskAssessment::updateOrCreate(
+                ['alumni_id' => $alumniId, 'period_key' => $periodKey],
+                ['period_inputs' => $input, 'risk_level' => $riskLevel, 'rule_results' => $ruleResults]
+            );
+        });
+    }
+
+    public function resolveOrCreateStudent(string $rawNim, string $nama, array $meta = []): Alumni
     {
         $digits = preg_replace('/\D+/', '', $rawNim);
         if ($digits === '' || $digits === '0') {
             $digits = (string) (24000000 + (abs(crc32(strtolower($nama ?: uniqid()))) % 899999));
         }
-        // Pastikan muat pada kolom INT MySQL (maks 2147483647)
-        if (strlen($digits) > 9) {
-            $digits = substr($digits, 0, 9);
-        }
-        $numericNim = (int) $digits;
+        $numericNim = (int) substr($digits, 0, 9);
 
         $existing = Alumni::where('nim', $numericNim)->first();
-        // Jika belum ketemu berdasarkan NIM baru (mis. sebelumnya tercatat dengan NIM hash sementara), cocokkan berdasarkan nama lengkap mahasiswa aktif
         if (!$existing && $nama !== '' && $nama !== 'Mahasiswa Transkrip') {
             $byName = Alumni::whereRaw('UPPER(nama_lengkap) = ?', [strtoupper($nama)])
                 ->where('status_mahasiswa', 'Aktif')
@@ -372,32 +355,19 @@ class AcademicRiskController extends Controller
             }
         }
         if ($existing) {
-            if ($nama !== '' && $nama !== 'Mahasiswa Transkrip' && str_starts_with($existing->nama_lengkap, 'Mahasiswa ')) {
-                $existing->update(['nama_lengkap' => strtoupper($nama)]);
-            }
             return $existing;
         }
 
-        $tahunMasuk = (string) ($meta['tahun_masuk'] ?? '');
-        if (!preg_match('/^\d{4}$/', $tahunMasuk)) {
-            $prefix = substr((string) $numericNim, 0, 2);
-            $tahunMasuk = in_array($prefix, ['18', '19', '20', '21', '22', '23', '24', '25', '26'], true)
-                ? '20' . $prefix
-                : (string) now()->year;
+        $yr = (string) ($meta['tahun_masuk'] ?? '');
+        if (!preg_match('/^\d{4}$/', $yr)) {
+            $p = substr((string) $numericNim, 0, 2);
+            $yr = in_array($p, ['18', '19', '20', '21', '22', '23', '24', '25', '26'], true) ? '20' . $p : (string) now()->year;
         }
 
         return Alumni::create([
-            'id_users' => null,
-            'nim' => $numericNim,
-            'nama_lengkap' => strtoupper($nama ?: ('MAHASISWA ' . $numericNim)),
-            'prodi' => (string) ($meta['prodi'] ?? 'D IV Teknik Informatika'),
-            'alamat' => null,
-            'no_hp' => null,
-            'kelas' => (string) ($meta['kelas'] ?? 'Reguler'),
-            'jalur' => (string) ($meta['jalur'] ?? 'Reguler'),
-            'tahun_masuk' => $tahunMasuk,
-            'tahun_lulus' => null,
-            'status_mahasiswa' => 'Aktif',
+            'id_users' => null, 'nim' => $numericNim, 'nama_lengkap' => strtoupper($nama ?: ('MAHASISWA ' . $numericNim)),
+            'prodi' => (string) ($meta['prodi'] ?? 'D IV Teknik Informatika'), 'kelas' => 'Reguler', 'jalur' => 'Reguler',
+            'tahun_masuk' => $yr, 'tahun_lulus' => null, 'status_mahasiswa' => 'Aktif',
         ]);
     }
 }

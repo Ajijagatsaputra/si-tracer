@@ -352,8 +352,16 @@
                             </li>
                         @endif
 
-                        <!-- KARIR & DOKUMEN -->
-                        <li class="nav-main-heading text-uppercase text-muted fw-bold">Karir & Dokumen</li>
+                        <!-- KARIR & AKADEMIK -->
+                        <li class="nav-main-heading text-uppercase text-muted fw-bold">Akademik &amp; Karir</li>
+
+                        <li class="nav-main-item">
+                            <a class="nav-main-link {{ request()->routeIs('alumni.academic-risk.*') ? 'active' : '' }}"
+                                href="{{ route('alumni.academic-risk.index') }}">
+                                <i class="nav-main-link-icon fa fa-exclamation-triangle text-danger"></i>
+                                <span class="nav-main-link-name">Evaluasi Akademik</span>
+                            </a>
+                        </li>
 
                         <li class="nav-main-item">
                             <a class="nav-main-link {{ request()->routeIs('profile.cv') ? 'active' : '' }}"
